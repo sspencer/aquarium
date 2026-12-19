@@ -1,0 +1,105 @@
+// A pair of curved reins connects each pair of fish to the sleigh.
+static void rein(int x, int y, int end, int v) {
+    for (int i = x; i <= end; i++) {
+        double t = (i - x) / (double)(end - x);
+        dot(i, lround(y + (v - y) * t + 8 * t * (1 - t)), 0xffce69);
+    }
+}
+static void tow_fish(int x, int y, int k, double beat) {
+    Color scales = k % 2 ? 0x1addbc : 0xff8849;
+    for (int j = -5; j <= 5; j++) {
+        int u = x - 10 - abs(j) / 2;
+        box(u, y + j + lround(sin(beat)), 3 + 5 - abs(j), 1, 0x0a2541);
+        if (abs(j) < 5)
+            box(u + 1, y + j + lround(sin(beat)), 5 - abs(j), 1, 0xffb642);
+    }
+    oval(x, y, 9, 5, 0x092341);
+    oval(x, y, 8, 4, scales);
+    oval(x + 1, y + 2, 5, 1, 0xffedbd);
+    box(x - 3, y - 4, 2, 9, 0xbb193e);
+    box(x - 2, y - 4, 1, 9, 0xffda45);
+    box(x + 4, y - 2, 2, 3, INK);
+    dot(x + 4, y - 2, 0xfff9df);
+    box(x - 2, y - 5, 4, 1, 0xffe78a);
+}
+static void delivery(int x, int y, double p) {
+    int lead = x + 176, level = y + lround(3 * sin(5 * p - 2));
+    for (int s = -1; s <= 1; s += 2) {
+        int u = x + 23, v = y - 1;
+        for (int k = 0; k < 4; k++) {
+            int a = x + 51 + k * 28 + (s > 0 ? 7 : 0);
+            int b = y + s * (10 + 2 * sin(k + 6 * p)) + 4 * sin(5 * p - .5 * k);
+            rein(u, v, a - 2, b);
+            u = a - 2;
+            v = b;
+        }
+        rein(u, v, lead - 2, level);
+        for (int k = 0; k < 4; k++) {
+            int a = x + 51 + k * 28 + (s > 0 ? 7 : 0);
+            int b = y + s * (10 + 2 * sin(k + 6 * p)) + 4 * sin(5 * p - .5 * k);
+            tow_fish(a, b, k + (s > 0), 28 * p + k + s);
+        }
+    }
+    tow_fish(lead, level, 0, 28 * p + 4);
+    // Keep the nose red between pulses. The halo shares the pier mask.
+    double pulse = .5 + .5 * cos(30 * p);
+    int nose = lead + 10;
+    glow(nose, level, 8 + lround(6 * pulse), (Color)(30 + 170 * pulse) << 16);
+    oval(nose, level, 4, 4, 0x7b0520);
+    oval(nose, level, 3, 3, 0xb00719 + ((Color)(79 * pulse) << 16) + ((Color)(27 * pulse) << 8));
+    if (pulse > .45)
+        box(nose, level - 2, 2, 2, 0xffc7a6);
+    // Parcels, sweeping red body, gold trim and curled runners.
+    gift(x - 14, y, 13, 0x1ea46c, 0xffef97);
+    gift(x - 2, y, 19, 0x9746bd, 0xffbd33);
+    gift(x + 10, y, 12, 0x159597, 0xfff3c8);
+    for (int i = -25; i <= 25; i++) {
+        int top = y - 2 -
+                  (i < -10  ? (i + 10) * (i + 10) / 18
+                   : i > 15 ? (i - 15) * (i - 15) / 15
+                            : 0);
+        int bottom = y + 11 - i * i / 52;
+        box(x + i, top, 1, bottom - top + 2, 0x4b1739);
+        box(x + i, top, 1, bottom - top, 0xc62347);
+        box(x + i, top, 1, 2, 0xffde66);
+        dot(x + i, bottom - 1, 0xff594e);
+    }
+    for (int s = -1; s <= 1; s += 2)
+        box(x + s * 13, y + 9, 3, 7, 0xe9a136);
+    box(x - 23, y + 15, 49, 2, 0xffcb49);
+    for (int i = 0; i < 19; i++) {
+        double a = i * .25;
+        box(x + 25 + round(4 * sin(a)), y + 11 + round(4 * cos(a)), 2, 2, 0xffdf78);
+    }
+    box(x - 4, y + 4, 9, 1, 0xffef99);
+    box(x, y, 1, 9, 0xffef99);
+    oval(x, y + 4, 2, 2, 0xffcf32);
+}
+static void sleigh_pass(int n, double p) {
+    int x = -185 + (int)lround((n - 171) * 1.26);
+    if (x < -201 || x > W + 32)
+        return;
+    int y = 113 + lround(9 * sin(3 * p) + 2 * sin(9 * p));
+    unsigned char before[52][233][3];
+    int left = x - 32 < 0 ? 0 : x - 32, right = x + 201 > W ? W : x + 201;
+    if (left >= right)
+        return;
+    for (int j = 0; j < 52; j++)
+        memcpy(before[j], screen[y - 28 + j][left], 3 * (right - left));
+    delivery(x, y, p);
+    for (int j = y - 28; j < y + 24; j++)
+        for (int i = left; i < right; i++) {
+            unsigned char *pixel = screen[j][i], *old = before[j - y + 28][i - left];
+            if (!opening[j][i])
+                memcpy(pixel, old, 3);
+            else if (memcmp(pixel, old, 3)) {
+                // Far row sits slightly behind the lower row. Preserve the red light.
+                double haze = (i > x + 32 && j < y) ? .36 : .29;
+                // The harnessed team follows a shallow arc behind the pillars.
+                haze += .085 * cos(2 * p + .014 * (i - x));
+                if (i >= x + 181 && pixel[0] > pixel[1] * 2)
+                    haze = .09;
+                submerged(pixel, haze);
+            }
+        }
+}

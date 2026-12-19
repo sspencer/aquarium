@@ -1,0 +1,382 @@
+typedef struct {
+    int type, laps;
+    double x, y, rx, ry, phase, size;
+} Route;
+typedef struct {
+    double x, y;
+} Point;
+
+// Phase modulation produces short bursts followed by longer coasts.
+// The second oscillation prevents the return trip retracing the outward one.
+static double heading_phase(Route r, double p) {
+    double t = r.laps * p + r.phase;
+    return t + .064 * sin(4 * t) + .035 * sin(9 * t + .7);
+}
+
+// The same angle drives lateral motion and travel toward/away from the glass.
+// The strongest depth change occurs at a reversal. Vary the reach on each lap.
+static double swim_depth(Route r, double p, int id) {
+    double a = heading_phase(r, p);
+    double reach = .39 + .055 * sin(p + id * 2.4);
+    double turn = cos(a) + .095 * sin(id * 2.7 + 3 * p);
+    double sign = (id % 2) ? 1 : -1;
+    return .5 + sign * reach * tanh(2.25 * turn) + .045 * sin(3 * p + id);
+}
+
+static Point position(Route r, double p) {
+    double t = r.laps * p + r.phase;
+    double a = heading_phase(r, p);
+    return (Point){r.x + r.rx * sin(a), r.y + r.ry * (.69 * cos(a) + .31 * sin(3 * t + r.phase)) +
+                                            2 * sin(11 * p + r.phase)};
+}
+static double encounter(Point a, Point b, double radius) {
+    double d = hypot(a.x - b.x, a.y - b.y) / radius;
+    return d < 1 ? (1 - d * d) * (1 - d * d) : 0;
+}
+
+#include "theme.h"
+static void swimmer(Route r, double p, Point pos, int id) {
+    int k = r.type, w = widths[k], h = heights[k];
+    const Color *c = palettes[k];
+    Point next = position(r, p + .004), prev = position(r, p - .004);
+    double dx = (next.x - prev.x) / .008, dy = (next.y - prev.y) / .008;
+    double speed = fabs(dx) / (r.rx * r.laps);
+    double radial = sin(heading_phase(r, p));
+    double yaw = tanh(4.3 * sqrt(fmax(0, 1 - radial * radial)));
+    double scale = r.size;
+    double beat = (k == 2 ? 78 : 44) * p + 2 * sin(6 * (r.laps * p + r.phase)) + r.phase;
+    int x = lround(pos.x), y = lround(pos.y), dir = dx < 0 ? -1 : 1;
+    // Project body length and thickness separately. Keep the dorsal ridge
+    // and stripes visible until the narrowest part of the turn.
+    double thickness = k == 4 ? .26 : k == 2 ? .19 : .17;
+    int width = lround(w * scale * hypot(yaw, thickness * (1 - yaw)));
+    int height = lround(h * scale);
+    if (width < 3)
+        width = 3;
+    int hat = (k == 0 || k == 4);
+    int brim = lround(scale * (2.2 + 2.2 * yaw));
+    if (yaw < .19) {
+        int trim = k == 1 || k == 5 || k == 2 ? 0 : height / 8;
+        for (int j = 0; j < height; j++) {
+            if (j < trim || j >= height - trim)
+                continue;
+            double t = (j + .5 - trim) / (height - 2 * trim);
+            int span = lround((width - 1) * .5 * pow(sin(t * tau / 2), .65));
+            int v = y - height / 2 + j;
+            box(x - span, v, span * 2 + 1, 1, INK);
+            if (span > 0)
+                box(x - span + 1, v, span * 2 - 1, 1, t < .3 ? c[3] : t > .62 ? c[4] : c[2]);
+        }
+        // Show the tail rather than eyes when turning into deeper water.
+        if (swim_depth(r, p + .002, id) > swim_depth(r, p - .002, id)) {
+            int reach = height / 4;
+            for (int j = -reach; j <= reach; j++) {
+                int w = 1 + abs(j) / 3;
+                box(x - w, y + j, 2 * w + 1, 1, c[1]);
+                dot(x, y + j, c[3]);
+            }
+        } else
+            for (int side = -1; side <= 1; side += 2) {
+                if (k != 2) {
+                    int u = x + side * (width / 2);
+                    box(u - (side > 0 ? 1 : 0), y - height / 10 - 1, 2, 3, INK);
+                    dot(u, y - height / 10 - 1, 0xffffff);
+                    for (int j = 0; j < 3; j++)
+                        dot(u + side * j, y + 1 + j, c[3]);
+                }
+                if (k == 2)
+                    dot(x + side, y, c[5]);
+            }
+        if (hat)
+            draw_hat(x, y - height / 2 + trim, 1, brim, p);
+        return;
+    }
+    // Sample the sprite by column to keep the silhouette solid as it turns.
+    for (int i = 0; i < width; i++) {
+        int u = (2 * i + 1) * w / (2 * width);
+        double f = (double)i / width, tail = fmax(0, 1 - f * 1.65);
+        int offset = lround((i - width * .5) * .32 * tanh(dy / (18 + fabs(dx))) +
+                            scale * tail * tail * (1.1 + fmin(speed, 1.5)) * sin(beat - 5 * f));
+        for (int j = 0; j < height; j++) {
+            const char *row = sprites[k][j * h / height];
+            if (u >= (int)strlen(row) || row[u] == ' ')
+                continue;
+            dot(x + dir * (i - width / 2), y + j - height / 2 + offset,
+                c[row[u] == '#' ? 0 : row[u] - '0']);
+        }
+    }
+    if ((k == 0 || k == 4) && yaw > .6) {
+        int u = x - dir * width / 10, v = y + height / 10;
+        int fin = 1 + lround((1 + sin(beat * .5 + r.phase)) * scale);
+        oval(u, v, width / 10, fin + 1, c[1]);
+        oval(u, v - 1, width / 12, fin, c[3]);
+    }
+    if (hat)
+        draw_hat(x + dir * width / 6, y - height / 2 + 1, 1, brim, p);
+}
+
+static void crab(int x, int y, double p, double alert) {
+    crab_decor(p);
+    for (int s = -1; s <= 1; s += 2) {
+        for (int j = 0; j < 3; j++) {
+            int u = x + s * (6 + j * 3), v = y + 3 - j + lround(sin(37 * p + j + s));
+            box(u - 1, v, 3, 5, INK);
+            box(u, v, 1, 4, 0xf64445);
+        }
+        int u = x + s * 14, v = y - 5 + lround(2 * sin(8 * p + s) - 8 * alert);
+        if (s > 0)
+            claw_pose(&u, &v, p);
+        for (int j = 0; j <= y - v; j++) {
+            int a = u - s * lround(5. * j / (y - v) + 3 * sin(3.14 * j / (y - v)));
+            box(a - 2, v + j, 5, 1, INK);
+            box(a - 1, v + j, 3, 1, 0xdb2543);
+        }
+        oval(u, v, 5, 5, INK);
+        oval(u, v, 4, 4, 0xff4254);
+        box(u - 1, v - 5, 2, 5, INK);
+        box(u + 1, v - 3, 2, 2, 0xffab74);
+    }
+    oval(x, y, 11, 6, INK);
+    oval(x, y, 10, 5, 0xd5264c);
+    oval(x, y - 1, 9, 3, 0xff6249);
+    for (int s = -1; s <= 1; s += 2) {
+        oval(x + s * 4, y - 5, 3, 4, INK);
+        oval(x + s * 4, y - 5, 2, 3, 0xfff2bd);
+        box(x + s * 4, y - 6, 2, 3, INK);
+    }
+    draw_hat(x, y - 11, 1, 7, p);
+}
+// A swept, tapered foreflipper pivots from the shoulder.
+static void flipper(int x, int y, int d, double stroke, int far) {
+    for (int layer = 0; layer < 2; layer++)
+        for (int j = 16; j >= 0; j--) {
+            double t = j / 16.;
+            int u = x + d * lround(t * (12 * stroke - 5) - 5 * t * t);
+            int v = y + lround(t * (12 - 5 * stroke * stroke) + 3 * sin(t * 3));
+            int r = lround(3 * (1 - t * t));
+            if (!layer) {
+                oval(u, v, r + 1, r + 1, INK);
+                continue;
+            }
+            if (r)
+                oval(u, v, r, r, far ? 0x15615b : 0x37ae85);
+            if (!far && j % 5 == 2)
+                dot(u + d, v, 0xbafa94);
+        }
+}
+static void turtle(int x, int y, int d, double p) {
+    // clang-format off
+static const char *shell[] = {
+    "             ###########",
+    "          ###43333333444###",
+    "        ##44322222222333443##",
+    "      ##332132222222213333343#",
+    "     #332221322222222133333323#       #######",
+    "    #32222111222222211122222223#    ##7777776##",
+    "   #3222113321111111222111222223#  #776666##666#",
+    "  #322113322222112222222221122223##7666666#86666#",
+    " #2112222222222112222222222211222#66665666666666#",
+    "##11111111111111111111111111111111#656666699999#",
+    " #44444444444444444444444444444444#5599999999##",
+    "  ####99999999999999999999999999999##########",
+    "      ####99999999999999999999####",
+    "          ####################",
+    NULL
+};
+    // clang-format on
+    const Color pal[] = {INK,      0x154145, 0x157865, 0x55be72, 0xdbed86,
+                         0x248671, 0x77ce72, 0xc5ed81, 0xffffff, 0xffd88a};
+    double stroke = sin(11 * p + .34 * sin(11 * p));
+    flipper(x + d * 12, y + 2, d, sin(11 * p + .8), 1);
+    for (int layer = 0; layer < 2; layer++)
+        for (int j = 0; j < 11; j++) {
+            int v = y + 3 + lround(j * (.38 + .2 * stroke));
+            if (!layer) {
+                oval(x - d * (11 + j), v, 3, 3, INK);
+                continue;
+            }
+            oval(x - d * (11 + j), v, 2, 2, 0x439976);
+        }
+    for (int j = 0; shell[j]; j++)
+        for (int i = 0; shell[j][i]; i++) {
+            char c = shell[j][i];
+            if (c != ' ')
+                dot(x + d * (i - 18), y + j - 8, pal[c == '#' ? 0 : c - '0']);
+        }
+    flipper(x + d * 10, y + 2, d, stroke, 0);
+    draw_hat(x + 22 * d, y - 6, d, 6, p);
+}
+// Larger depth values are farther from the glass. Sort by the same value
+// that drives apparent size and water tint, including hats and fins.
+typedef struct {
+    Route route;
+    Point pos;
+    double depth;
+    int id;
+} Swimmer;
+enum { TURTLE = 6, JELLY_LEFT, JELLY_RIGHT };
+static void paint_school(Swimmer *list, int count, double p) {
+    for (int i = 1; i < count; i++) {
+        Swimmer item = list[i];
+        int j = i;
+        while (j > 0 && list[j - 1].depth < item.depth) {
+            list[j] = list[j - 1];
+            j--;
+        }
+        list[j] = item;
+    }
+    int front_drawn = 0;
+    for (int i = 0; i < count; i++) {
+        Swimmer item = list[i];
+        if (!front_drawn && item.depth < .40) {
+            sprite_haze = 0;
+            overlay_piers();
+            front_drawn = 1;
+        }
+        Point pos = item.pos;
+        sprite_haze = .34 * item.depth;
+        switch (item.route.type) {
+        case TURTLE:
+            turtle(pos.x, pos.y, cos(p + 3.55) > 0 ? 1 : -1, p);
+            break;
+        case JELLY_LEFT:
+            jelly(pos.x, pos.y, 17 * p);
+            break;
+        case JELLY_RIGHT:
+            jelly(pos.x, pos.y, 15 * p);
+            break;
+        default:
+            item.route.size *= 1.15 - .30 * item.depth;
+            swimmer(item.route, p, pos, item.id);
+        }
+    }
+    sprite_haze = 0;
+    if (!front_drawn)
+        overlay_piers();
+}
+enum { SCHOOL = 9, INDIVIDUALS = 5, COUNT = SCHOOL + 3 + INDIVIDUALS };
+static Swimmer paths[FRAMES][COUNT];
+static double alerts[FRAMES];
+
+static void initial_paths(int n) {
+    double p = tau * n / FRAMES;
+    static const Route routes[] = {{0, 1, 241, 71, 273, 19, -.49, 1.85},
+                                   {1, 1, 226, 115, 102, 30, 2.59, 1.9},
+                                   {3, 2, 242, 143, 278, 21, 4.04, 1.55},
+                                   {4, 1, 239, 177, 102, 13, 1.02, 1.48},
+                                   {5, 1, 248, 84, 146, 20, 1.05, 1.55}};
+    Swimmer *list = paths[n];
+    int count = 0;
+    Point bottom_fish = position(routes[3], p);
+    double alert = encounter(bottom_fish, (Point){crab_x(p), 221}, 72);
+    bottom_fish.y -= 14 * alert;
+    for (int i = 0; i < SCHOOL; i++) {
+        // Stagger each turn and preserve space between neighbors.
+        Route r = {2,
+                   2,
+                   230 + (i % 3 - 1) * 24 + 3 * sin(4 * p + i * 3.7),
+                   127 + (i / 3 - 1) * 13 + 4 * sin(5 * p + 2 * i),
+                   112,
+                   26,
+                   .14 * (i / 3) + .024 * sin(i * 4.),
+                   .94 + .1 * cos(i)};
+        Point small = position(r, p);
+        double depth = swim_depth(r, p, i);
+        list[count++] = (Swimmer){r, small, depth, i};
+    }
+    list[count++] = (Swimmer){{.type = TURTLE},
+                              {240 + 285 * sin(p + 3.55), 43 + 8 * sin(3 * p) + 2 * sin(11 * p)},
+                              .5 - .35 * cos(p + 3.55),
+                              0};
+    list[count++] = (Swimmer){{.type = JELLY_LEFT},
+                              {68 + 29 * cos(p), 92 + 20 * sin(2 * p) + 4 * sin(17 * p)},
+                              .5 + .34 * cos(p),
+                              0};
+    list[count++] = (Swimmer){{.type = JELLY_RIGHT},
+                              {416 + 22 * cos(2 * p), 114 + 20 * cos(3 * p) + 3 * sin(15 * p)},
+                              .5 - .34 * cos(2 * p),
+                              0};
+    for (int i = 0; i < INDIVIDUALS; i++) {
+        Route r = routes[i];
+        double depth = swim_depth(r, p, i);
+        list[count++] = (Swimmer){r, i == 3 ? bottom_fish : position(r, p), depth, i};
+    }
+    for (int i = 0; i < count; i++)
+        if (list[i].route.type < TURTLE)
+            list[i].pos = adjust_path(list[i].pos, n, list[i].route.type);
+    alerts[n] = alert;
+}
+
+// Half extents include fins and headwear. A consistent passing side keeps
+// two swimmers from changing their minds halfway through a close approach.
+static const double half_w[] = {25, 18, 6, 29, 16, 20, 29, 11, 11};
+static const double half_h[] = {20, 18, 6, 12, 15, 12, 16, 15, 15};
+static const int lane[] = {2, 5, 6, 10, 11, 3, 1, 4, 4};
+static int order(const Swimmer *a) {
+    return lane[a->route.type] + (a->route.type == 2 ? a->id / 3 : 0);
+}
+
+static void plan_paths(void) {
+    static double home[FRAMES][COUNT], desired[FRAMES][COUNT];
+    for (int n = 0; n < FRAMES; n++) {
+        initial_paths(n);
+        for (int i = 0; i < COUNT; i++)
+            home[n][i] = paths[n][i].pos.y;
+    }
+    // Project away from potential collisions, then spread the adjustment
+    // over neighboring frames. Wrap the lookahead through the loop seam.
+    for (int pass = 0; pass < 36; pass++) {
+        for (int n = 0; n < FRAMES; n++) {
+            Swimmer *school = paths[n];
+            for (int i = 0; i < COUNT; i++)
+                desired[n][i] = school[i].pos.y + .035 * (home[n][i] - school[i].pos.y);
+            for (int i = 0; i < COUNT; i++)
+                for (int j = i + 1; j < COUNT; j++) {
+                    Swimmer *a = &school[i], *b = &school[j];
+                    int ka = a->route.type, kb = b->route.type;
+                    double dx = fabs(a->pos.x - b->pos.x), dz = fabs(a->depth - b->depth);
+                    double range = half_w[ka] + half_w[kb] + 8;
+                    if (dx >= range + 24 ||
+                        (order(a) == order(b) && dx > half_w[ka] + half_w[kb] + 1))
+                        continue;
+                    double x = fmax(0, dx - range) / 24, z = fmax(0, dz - .22) / .46;
+                    double gap =
+                        (half_h[ka] + half_h[kb] + 8) * (1 - x * x) * (1 - .28 * fmin(1, z * z));
+                    int top = order(a) < order(b) ? i : j, bottom = top == i ? j : i;
+                    double push = gap + desired[n][top] - desired[n][bottom];
+                    if (push <= 0)
+                        continue;
+                    push *= 1 - x * x;
+                    double share = school[top].route.type == TURTLE ? .12 : .5;
+                    desired[n][top] -= share * push;
+                    desired[n][bottom] += (1 - share) * push;
+                }
+        }
+        for (int n = 0; n < FRAMES; n++)
+            for (int i = 0; i < COUNT; i++) {
+                double y = 0;
+                for (int j = -6; j <= 6; j++)
+                    y += (7 - abs(j)) * desired[(n + j + FRAMES) % FRAMES][i];
+                paths[n][i].pos.y = fmax(29, fmin(191, y / 49));
+            }
+    }
+}
+static void smooth_paths(void) {
+    double smoothed[FRAMES];
+    for (int i = 0; i < COUNT; i++) {
+        for (int n = 0; n < FRAMES; n++) {
+            double y = 0;
+            for (int j = -8; j <= 8; j++)
+                y += (9 - abs(j)) * paths[(n + j + FRAMES) % FRAMES][i].pos.y;
+            smoothed[n] = y / 81;
+        }
+        for (int n = 0; n < FRAMES; n++)
+            paths[n][i].pos.y = smoothed[n];
+    }
+}
+static void reef(int n, double p) {
+    Swimmer list[COUNT];
+    memcpy(list, paths[n], sizeof list);
+    paint_school(list, COUNT, p);
+    crab(crab_x(p), 235, p, alerts[n]);
+}
