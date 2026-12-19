@@ -29,12 +29,14 @@ static Shark patrol(int n) {
     if (t < 0 || t >= 1)
         return (Shark){-500, 0, 0};
     double drift = t + .026 * sin(tau * t);
-    return (Shark){240 + visit.direction * lround(720 * (drift - .5)),
-                   visit.depth + lround(10 * sin(tau * t) + 2 * sin(4 * tau * t)), visit.direction};
+    return (Shark){W / 2 + visit.direction * (int)lround((W + 240) * (drift - .5)),
+                   (int)lround(water_y(visit.depth)) +
+                       (int)lround(10 * sin(tau * t) + 2 * sin(4 * tau * t)),
+                   visit.direction};
 }
 static void shadow_pixel(Shark s, int u, int v, Color c) {
     int x = s.x + s.d * u, y = s.y + v;
-    if ((unsigned)x < W && (unsigned)y < H && opening[y][x])
+    if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H && *mask_px(opening, x, y))
         dot(x, y, c);
 }
 static void draw_shark(Shark s, double p) {

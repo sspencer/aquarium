@@ -46,9 +46,15 @@ Run these from a graphical terminal in the project directory with SDL3 and pkg-c
 Omit `THEME=christmas` for the default tank.
 
 ```sh
-make live THEME=christmas         # Fullscreen app, Escape to exit
+make live THEME=christmas         # Fullscreen app, F/F11 toggles fullscreen, Escape to exit
 make screensaver THEME=christmas  # Try the saver manually
 ```
+
+The live app and screensaver adapt their pixel-art canvas to fill the display's
+resolution and aspect ratio (including ultrawide, wide-short, 16:10, and
+portrait screens) with crisp nearest-neighbor scaling and no letterboxing, and
+re-adapt automatically if the window is resized or moved to another monitor.
+Video and still exports remain fixed at 480×270 scaled to 1920×1080.
 
 The app requests idle inhibition while running. This can delay automatic
 locking, so quit before leaving the computer. The screensaver allows idle

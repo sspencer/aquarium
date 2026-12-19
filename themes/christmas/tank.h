@@ -1,11 +1,22 @@
-static unsigned char front_pier[H][W];
+static int xedge_l(int ref_x) {
+    return W < 360 ? (int)lround((double)ref_x * W / REF_W) : ref_x;
+}
+static int xedge_r(int ref_x) {
+    return W < 360 ? (int)lround((double)ref_x * W / REF_W) : W - (REF_W - ref_x);
+}
 static void overlay_piers(void) {
-    for (int j = 36; j < 243; j++)
+    int y0 = (int)lround(water_y(36));
+    if (y0 < 0)
+        y0 = 0;
+    int y1 = floor_y(243);
+    if (y1 > H)
+        y1 = H;
+    for (int j = y0; j < y1; j++)
         for (int side = 0; side < 2; side++) {
-            int x = side ? 456 : 24;
+            int x = side ? W - 24 : 24;
             for (int i = x - 15; i <= x + 15; i++)
-                if (front_pier[j][i])
-                    memcpy(screen[j][i], backdrop[j][i], 3);
+                if ((unsigned)i < (unsigned)W && *mask_px(front_mask, i, j))
+                    memcpy(px(screen, i, j), px(backdrop, i, j), 3);
         }
 }
 static void pier(int x, int y, int r, int base, double haze) {
@@ -18,7 +29,8 @@ static void pier(int x, int y, int r, int base, double haze) {
             if (i == 2 - r)
                 c = stripe < 12 ? 0xff8996 : 0xffffff;
             dot(x + i, j, abs(i) == r ? 0x321d46 : c);
-            submerged(screen[j][x + i], .42 * pow((u + .25) / 1.25, 2));
+            if ((unsigned)(x + i) < (unsigned)W && (unsigned)j < (unsigned)H)
+                submerged(px(screen, x + i, j), .42 * pow((u + .25) / 1.25, 2));
         }
     for (int j = 0; j < 2; j++) {
         int v = j ? base - 10 : y;
@@ -35,89 +47,104 @@ static void pier(int x, int y, int r, int base, double haze) {
     box(x - 2, y - r - 15, 5, 5, 0xffcb51);
     for (int j = y - r - 16; j < base; j++)
         for (int i = x - r - 6; i <= x + r + 6; i++)
-            if (memcmp(screen[j][i], deep[j][i], 3))
-                submerged(screen[j][i], haze);
+            if ((unsigned)i < (unsigned)W && (unsigned)j < (unsigned)H &&
+                memcmp(px(screen, i, j), px(deep, i, j), 3))
+                submerged(px(screen, i, j), haze);
 }
 static void sand_shadow(int x, int y, int w, int h, double strength) {
     for (int j = -h; j <= h; j++)
         for (int i = -w; i <= w; i++) {
             double a = 1. - (double)i * i / (w * w) - (double)j * j / (h * h);
-            if (a > 0 && (unsigned)(x + i) < W && (unsigned)(y + j) < H)
-                submerged(screen[y + j][x + i], a * a * strength);
+            if (a > 0 && (unsigned)(x + i) < (unsigned)W && (unsigned)(y + j) < (unsigned)H)
+                submerged(px(screen, x + i, y + j), a * a * strength);
         }
 }
 static void scenery(void) {
+    ensure_canvas();
+    double sy_light = (double)REF_H / H;
+    double sx_light = (double)REF_W / W;
+    double center_light = 215. * W / REF_W;
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
-            double light = exp(-y * .013) * (.72 + .28 * cos((x - 215) * .013));
+            double light = exp(-y * .013 * sy_light) * (.72 + .28 * cos((x - center_light) * .013 * sx_light));
             int r = 2 + 16 * light, g = 17 + 167 * light, b = 43 + 146 * light;
             dot(x, y, (r << 16) | (g << 8) | b);
         }
     // Two layers of long ribbon weeds receding into the water.
+    int weeds = (int)lround(80.0 * W / REF_W);
+    int quarter = W > 4 ? W / 4 : 1;
+    int weed_base = floor_y(220);
     for (int layer = 0; layer < 2; layer++)
-        for (int i = 0; i < 80; i++) {
-            int x = pick(W), h = 23 + pick(43) + abs(x - 240) * pick(86) / 120;
+        for (int i = 0; i < weeds; i++) {
+            int x = pick(W), h = 23 + pick(43) + abs(x - W / 2) * pick(86) / quarter;
             for (int j = 0; j < h; j++) {
                 double t = (double)j / h;
                 int u = x + sin(t * 6 + i) * 12 * t + 16 * t * cos(i);
                 int w = 1 + 4 * sin(3.14 * t);
-                box(u - w, 220 - j, 2 * w, 1, layer ? 0x043347 : 0x06283d);
-                box(u - w, 220 - j, 2, 1, layer ? 0x095061 : 0x073246);
+                box(u - w, weed_base - j, 2 * w, 1, layer ? 0x043347 : 0x06283d);
+                box(u - w, weed_base - j, 2, 1, layer ? 0x095061 : 0x073246);
             }
         }
-    for (int j = 0; j < 78; j++) {
-        int x = pick(W), y = 202 + pick(19), r = 5 + pick(20);
+    int rocks = (int)lround(78.0 * W / REF_W);
+    for (int j = 0; j < rocks; j++) {
+        int x = pick(W), y = floor_y(202) + pick(19), r = 5 + pick(20);
         oval(x, y, r, r * 2 / 3, 0x052f44);
         oval(x, y - 3, r - 2, r / 2, 0x0b4053);
         box(x - r / 2, y - 3 - r / 2, r, 1, 0x1b6669);
     }
-    memcpy(deep, screen, sizeof deep);
+    memcpy(deep, screen, frame_bytes());
 
+    int sand_top = floor_y(218);
     for (int x = 0; x < W; x++) {
-        int y = 218 + 3 * sin(x * .07) + 4 * cos(x * .032);
+        int y = sand_top + 3 * sin(x * .07) + 4 * cos(x * .032);
         for (int j = y; j < H; j++) {
             int a = (int)(16 * sin(x * .024) + 10 * sin(.5 * j + sin(x * .055) * 2)) + pick(12);
             int l = (j - y) * 2 + a;
             dot(x, j, ((90 + l) << 16) | ((135 + l / 2) << 8) | (128 - l / 9));
         }
     }
-    for (int i = 0; i < 1250; i++) {
-        int x = pick(W), y = 225 + pick(45), r = pick(3);
+    int specks = (int)lround(1250.0 * W / REF_W);
+    for (int i = 0; i < specks; i++) {
+        int x = pick(W), y = floor_y(225) + pick(45), r = pick(3);
         box(x, y, r + 1, 1, i % 3 ? 0x61887e : 0xeee4a8);
     }
-    for (int j = 0; j < 50; j++) {
-        int x = pick(W), y = 230 + pick(40);
+    int pebbles = (int)lround(50.0 * W / REF_W);
+    for (int j = 0; j < pebbles; j++) {
+        int x = pick(W), y = floor_y(230) + pick(40);
         oval(x, y, 3, 2, 0x345361);
         oval(x, y - 1, 2, 1, 0x729993);
     }
-    for (int y = 210; y < H; y++)
+    int haze_top = floor_y(210), haze_ref = floor_y(258);
+    for (int y = haze_top; y < H; y++)
         for (int x = 0; x < W; x++) {
-            if (!memcmp(screen[y][x], deep[y][x], 3))
+            if (!memcmp(px(screen, x, y), px(deep, x, y), 3))
                 continue;
-            double distance = fmax(0., (258 - y) / 48.);
-            double edge = (x - 240.) / 240.;
-            submerged(screen[y][x], .68 * distance * distance + .22 * edge * edge);
+            double distance = fmax(0., (haze_ref - y) / 48.);
+            double edge = (x - W / 2.) / (W / 2.);
+            submerged(px(screen, x, y), .68 * distance * distance + .22 * edge * edge);
         }
-    sand_shadow(107, 224, 25, 6, .77);
-    sand_shadow(379, 224, 25, 6, .77);
-    sand_shadow(72, 243, 88, 18, .75);
-    sand_shadow(420, 243, 83, 18, .75);
-    sand_shadow(257, 242, 27, 7, .84);
-    pier(110, 110, 6, 225, .38);
-    pier(376, 95, 6, 225, .38);
-    memcpy(backdrop, screen, sizeof screen);
-    pier(24, 61, 9, 243, .04);
-    pier(456, 64, 9, 243, .04);
+    int bp_l = xedge_l(110), bp_r = xedge_r(376);
+    sand_shadow(bp_l - 3, floor_y(224), 25, 6, .77);
+    sand_shadow(bp_r + 3, floor_y(224), 25, 6, .77);
+    sand_shadow(xedge_l(72), floor_y(243), 88, 18, .75);
+    sand_shadow(xedge_r(420), floor_y(243), 83, 18, .75);
+    sand_shadow(W / 2 + 17, floor_y(242), 27, 7, .84);
+    pier(bp_l, (int)lround(water_y(110)), 6, floor_y(225), .38);
+    pier(bp_r, (int)lround(water_y(95)), 6, floor_y(225), .38);
+    memcpy(backdrop, screen, frame_bytes());
+    pier(24, (int)lround(water_y(61)), 9, floor_y(243), .04);
+    pier(W - 24, (int)lround(water_y(64)), 9, floor_y(243), .04);
     for (int j = 0; j < H; j++)
         for (int i = 0; i < W; i++)
-            front_pier[j][i] = memcmp(backdrop[j][i], screen[j][i], 3) != 0;
-    memcpy(backdrop, screen, sizeof screen);
+            *mask_px(front_mask, i, j) = memcmp(px(backdrop, i, j), px(screen, i, j), 3) != 0;
+    memcpy(backdrop, screen, frame_bytes());
     for (int j = 0; j < H; j++)
         for (int i = 0; i < W; i++)
-            opening[j][i] = memcmp(deep[j][i], screen[j][i], 3) == 0;
+            *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
 }
 static void ripples(double p) {
-    for (int i = 0; i < 130; i++) {
+    int count = (int)lround(130.0 * W / REF_W);
+    for (int i = 0; i < count; i++) {
         int u = (i * 103) % W + 7 * sin(4 * p + i), v = 3 + (i * 17) % 27 + 2 * cos(5 * p + i);
         int w = 3 + (i % 13) + 3 * sin(i + 6 * p);
         box(u, v, w, 1, i % 3 ? 0x3dc9cd : 0x92efe5);
@@ -127,26 +154,32 @@ static void ripples(double p) {
 // Subpixel drift increases toward the tips. Interpolate adjacent samples
 // from the distant layer only, keeping the pillars and substrate fixed.
 static void current(double p) {
-    for (int y = 34; y < 203; y++) {
-        double t = (203 - y) / 169.;
+    int top = (int)lround(water_y(34)), bot = floor_y(203);
+    if (bot <= top)
+        bot = top + 1;
+    double span = (double)(bot - top);
+    for (int y = top; y < bot; y++) {
+        double t = (bot - y) / span;
         double dx = 5 * t * sin(2 * p + y * .033) + 2 * t * sin(3 * p - y * .065);
         int step = (int)floor(dx);
         double f = dx - step;
         for (int x = 8; x < W - 8; x++)
-            if (opening[y][x]) {
-                unsigned char *a = deep[y][x + step], *b = deep[y][x + step + 1];
+            if (*mask_px(opening, x, y)) {
+                unsigned char *a = px(deep, x + step, y), *b = px(deep, x + step + 1, y);
+                unsigned char *dst = px(screen, x, y);
                 for (int k = 0; k < 3; k++)
-                    screen[y][x][k] = a[k] * (1 - f) + b[k] * f;
+                    dst[k] = a[k] * (1 - f) + b[k] * f;
             }
     }
     // Moving caustics on the shallow sand.
+    int caustics_top = floor_y(224);
     for (int x = 0; x < W; x++) {
         double wave = 2 * sin(3 * p + x * .063) + sin(x * .14 - 4 * p);
-        for (int y = 224; y < H; y++) {
+        for (int y = caustics_top; y < H; y++) {
             double v = sin(y * .52 + wave) + cos(x * .085 - y * .17 + 2 * p);
             if (v > 1.65) {
                 int a = (v - 1.65) * 60;
-                unsigned char *rgb = screen[y][x];
+                unsigned char *rgb = px(screen, x, y);
                 for (int k = 0; k < 3; k++)
                     rgb[k] = fmin(255, rgb[k] + a);
             }

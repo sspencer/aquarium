@@ -6,20 +6,31 @@
 
 static void frame(int n) {
     double p = tau * n / FRAMES;
-    memcpy(screen, backdrop, sizeof screen);
+    int wh = water_h();
+    int span = W > 50 ? W - 50 : W;
+    int margin = W > 50 ? 25 : 0;
+    int motes = (int)lround(98.0 * W * wh / (REF_W * 225.0));
+    if (motes < 20)
+        motes = 20;
+    int wrap = wh * (FRAMES / wh + 2);
+    memcpy(screen, backdrop, frame_bytes());
     background(event_time(n), p);
-    for (int i = 0; i < 98; i++) {
-        int x = 25 + (i * 137) % 430 + 4 * sin(3 * p + i);
-        int y = (i * 73 + 225 - n / 4) % 225;
+    for (int i = 0; i < motes; i++) {
+        int x = margin + (i * 137) % span + 4 * sin(3 * p + i);
+        int y = (i * 73 + wrap - n / 4) % wh;
         dot(x, y, i % 3 ? 0x66a5ba : 0xdbffff);
         if (i % 13 == 0) {
             box(x - 1, y, 3, 1, 0x9ecde1);
             box(x, y - 1, 1, 3, 0xdafaff);
         }
     }
-    for (int i = 0; i < 24; i++) {
-        int x = (i % 2 ? 302 : 132) + 8 * sin(6 * p + i) + i % 7;
-        int y = (i * 83 + 900 - n) % 225;
+    int streams = W >= 720 ? 4 : W >= 580 ? 3 : 2;
+    int bubbles = streams * 12;
+    for (int i = 0; i < bubbles; i++) {
+        int sx = streams == 2 ? (int)lround((i % 2 ? 302.0 : 132.0) * W / REF_W)
+                              : (int)lround((0.18 + 0.64 * (i % streams) / (streams - 1)) * W);
+        int x = sx + 8 * sin(6 * p + i) + i % 7;
+        int y = (i * 83 + wrap - n) % wh;
         int r = i % 3 + 1;
         oval(x, y, r, r, 0x5ac9d4);
         oval(x, y, r - 1, r - 1, 0x164968);
@@ -45,11 +56,16 @@ int main(int argc, char **argv) {
     setup();
     plan_paths();
     smooth_paths();
+    size_t bytes = frame_bytes();
     for (int i = start; i < end; i++) {
         frame(i);
-        if (fwrite(screen, 1, sizeof screen, stdout) != sizeof screen)
+        if (fwrite(screen, 1, bytes, stdout) != bytes) {
+            free_canvas();
             return 1;
+        }
     }
-    return fflush(stdout) != 0;
+    int err = fflush(stdout) != 0;
+    free_canvas();
+    return err;
 }
 #endif

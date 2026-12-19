@@ -99,19 +99,27 @@ static void tube_sponges(int x, int y, double p) {
 
 static void garden(double p) {
     // Red feather fronds at the left, lime curls and round leaves at the right.
-    milfoil(19, 235, 103, 3*p);
-    sword(14, 249, 49, 2*p);
-    kelp(103, 237, 42, 4*p, 0);
-    sand_shadow(116, 249, 26, 6, .90);
-    tube_sponges(116, 249, p);
-    pennywort(464, 239, 94, 3*p);
-    sand_shadow(449, 248, 24, 5, .88);
-    fiddleheads(449, 248, p);
-    kelp(373, 239, 48, 3*p, 1);
+    milfoil(xedge_l(19), floor_y(235), 103, 3*p);
+    sword(xedge_l(14), floor_y(249), 49, 2*p);
+    kelp(xedge_l(103), floor_y(237), 42, 4*p, 0);
+    sand_shadow(xedge_l(116), floor_y(249), 26, 6, .90);
+    tube_sponges(xedge_l(116), floor_y(249), p);
+    pennywort(xedge_r(464), floor_y(239), 94, 3*p);
+    sand_shadow(xedge_r(449), floor_y(248), 24, 5, .88);
+    fiddleheads(xedge_r(449), floor_y(248), p);
+    kelp(xedge_r(373), floor_y(239), 48, 3*p, 1);
+    if (W >= 620) {
+        kelp(W / 4 + 8, floor_y(244), 46, 3 * p + .6, 1);
+        sand_shadow(W - W / 4 - 8, floor_y(249), 22, 5, .85);
+        tube_sponges(W - W / 4 - 8, floor_y(249), p + 1.1);
+    }
     // Small patches leave sand visible between them.
-    for (int i = 0; i < 7; i++) {
-        int x = (int[]){9, 102, 143, 165, 315, 385, 465}[i];
-        int y = 255 + (i*7)%12;
+    static const int ref_grass[] = {9, 102, 143, 165, 315, 385, 465};
+    int patches = W > 580 ? 7 + (W - 480) / 110 : 7;
+    for (int i = 0; i < patches; i++) {
+        int x = i < 7 ? (int)lround((double)ref_grass[i] * W / REF_W)
+                      : (int)lround((0.24 + 0.52 * (i - 6) / (patches - 5)) * W);
+        int y = floor_y(255) + (i*7)%12;
         for (int j = -10; j <= 10; j++) {
             int h = 4 + (j*j + i*3)%9;
             for (int k = 0; k < h; k++) {

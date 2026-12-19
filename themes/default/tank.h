@@ -13,17 +13,35 @@ static void stone(int x, int y, int w, int h, int lit) {
             dot(u + j / 2, y + j, INK);
     }
 }
+static int left_pillar_x(void) {
+    return W < 360 ? (int)lround(66.0 * W / REF_W) : 66;
+}
+static int right_pillar_x(void) {
+    return W < 360 ? (int)lround(413.0 * W / REF_W) : W - 67;
+}
+static int left_lantern_x(void) {
+    return W < 360 ? (int)lround(107.0 * W / REF_W) : 107;
+}
+static int right_lantern_x(void) {
+    return W < 360 ? (int)lround(372.0 * W / REF_W) : W - 108;
+}
+static int chest_x(void) {
+    return (int)lround(327.0 * W / REF_W);
+}
 static void pillar(int x) {
-    for (int y = -5; y < 230; y += 15)
+    int base = floor_y(230);
+    int cap = (int)lround(water_y(51));
+    int plinth = floor_y(209);
+    for (int y = -5; y < base; y += 15)
         stone(x - 13, y, 26, 15, 1);
     for (int j = 0; j < 3; j++) {
-        stone(x - 20 + j * 2, 51 + j * 8, 40 - j * 4, 8, 1);
-        stone(x - 16 - j * 3, 209 + j * 9, 32 + j * 6, 9, 1);
+        stone(x - 20 + j * 2, cap + j * 8, 40 - j * 4, 8, 1);
+        stone(x - 16 - j * 3, plinth + j * 9, 32 + j * 6, 9, 1);
     }
     for (int i = 0; i < 9; i++) {
         int u = x - 17 + pick(33);
-        box(u, 51, 2, 2 + pick(11), 0x125056);
-        box(u, 51, 2, 2, 0x299981);
+        box(u, cap, 2, 2 + pick(11), 0x125056);
+        box(u, cap, 2, 2, 0x299981);
     }
 }
 static void chain(int x, int y) {
@@ -68,36 +86,59 @@ static void chest(int x, int y) {
     }
 }
 static void scenery(void) {
+    ensure_canvas();
+    double scale_y = H * 310. / REF_H;
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
             int u = x + y / 3;
             int ray = (u % 83 < 12) + (u % 91 < 34) + (u % 83 < 3);
-            int a = (int)((1. - y / 310.) * (11 + ray * 2));
+            int a = (int)((1. - y / scale_y) * (11 + ray * 2));
+            if (a < 0)
+                a = 0;
             dot(x, y, 0x09233f + a * 0x000705);
         }
-    memcpy(deep, screen, sizeof deep);
-    for (int i = 0; i < 5; i++) {
-        int x = i * 115 + 10;
+    memcpy(deep, screen, frame_bytes());
+    int arch_y = (int)lround(water_y(113));
+    if (arch_y < 60)
+        arch_y = 60;
+    int col_top = arch_y - 8;
+    int col_h = floor_y(230) - col_top;
+    int arches_half = (W / 2 + 120) / 115;
+    for (int i = -arches_half; i <= arches_half; i++) {
+        int x = W / 2 + i * 115;
         for (int j = -57; j <= 57; j++) {
-            int h = 113 - sqrt(57 * 57 - j * j);
+            int h = arch_y - sqrt(57 * 57 - j * j);
             box(x + j, 0, 1, h, 0x112a46);
             box(x + j, h, 1, 4, 0x19516a);
         }
-        box(x + 47, 105, 21, 125, 0x112a46);
-        box(x + 43, 101, 29, 10, 0x193e56);
+        if (col_h > 0)
+            box(x + 47, col_top, 21, col_h, 0x112a46);
+        box(x + 43, col_top - 4, 29, 10, 0x193e56);
     }
-    for (int i = 0; i < 135; i++) {
+    int ruins = (int)lround(135.0 * W / REF_W);
+    int floor_top = floor_y(229);
+    for (int i = 0; i < ruins; i++) {
         int x = pick(W), h = 5 + pick(41);
-        box(x, 229 - h, 5 + pick(17), h, 0x102841);
+        box(x, floor_top - h, 5 + pick(17), h, 0x102841);
     }
+    int lp = left_pillar_x(), rp = right_pillar_x();
+    int ll = left_lantern_x(), rl = right_lantern_x();
+    int lh = (int)lround(water_y(65)), rh = (int)lround(water_y(83));
+    int side_ch = (int)lround(water_y(163));
     for (int i = 0; i < 2; i++) {
-        int x = i ? 413 : 66;
+        int x = i ? rp : lp;
         pillar(x);
-        chain(i ? 372 : 107, i ? 83 : 65);
-        chain(i ? 448 : 30, 163);
+        chain(i ? rl : ll, i ? rh : lh);
+        chain(i ? W - 32 : 30, side_ch);
     }
-    for (int y = -8; y < 242; y += 14) {
-        int n = 1 + pick(2) + (y < 40) + (y > 178);
+    if (W >= 740)
+        chain(W / 2, (int)lround(water_y(72)));
+    int wall_end = floor_y(242);
+    int flare_bot = floor_y(178);
+    for (int y = -8; y < wall_end; y += 14) {
+        int n = 1 + pick(2) + (y < 40) + (y > flare_bot);
+        if (W < 360 && n > 2)
+            n = 2;
         for (int i = 0; i < n; i++) {
             stone(i * 23 - 7, y, 23, 14, 0);
             stone(W - 17 - i * 23, y, 23, 14, 0);
@@ -105,17 +146,18 @@ static void scenery(void) {
     }
     for (int j = 0; j < 4; j++)
         for (int x = -15; x < W; x += 27)
-            stone(x + 13 * (j % 2), 229 + j * 12, 27, 12, j == 0);
-    for (int i = 0; i < 130; i++) {
-        int x = pick(W), y = 228 + pick(8);
+            stone(x + 13 * (j % 2), floor_top + j * 12, 27, 12, j == 0);
+    int pebbles = (int)lround(130.0 * W / REF_W);
+    for (int i = 0; i < pebbles; i++) {
+        int x = pick(W), y = floor_y(228) + pick(8);
         oval(x, y, 2 + pick(6), 1 + pick(4), INK);
         box(x - 1, y - 2, 3, 1, 0x615777);
     }
-    chest(327, 218);
-    memcpy(backdrop, screen, sizeof screen);
+    chest(chest_x(), floor_y(218));
+    memcpy(backdrop, screen, frame_bytes());
     for (int j = 0; j < H; j++)
         for (int i = 0; i < W; i++)
-            opening[j][i] = memcmp(deep[j][i], screen[j][i], 3) == 0;
+            *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
 }
 static void coral(int x, int y, int height, double p, int purple) {
     Color shade = purple ? 0x643097 : 0xc13a57;

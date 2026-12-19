@@ -23,8 +23,12 @@ static void bulb(int x, int y, int i, double p) {
     dot(x - 1, y - 1, 0xffffff);
 }
 static void garland(double p) {
+    int swags = (int)lround(W / 120.0);
+    if (swags < 2)
+        swags = 2;
+    double swag_w = (double)W / swags;
     for (int x = 0; x < W; x++) {
-        double t = (x % 120) / 120.;
+        double t = fmod(x, swag_w) / swag_w;
         int y = lround(4 + 52 * t * (1 - t));
         box(x, y - 2, 1, 5, 0x052531);
         box(x, y - 1, 1, 2 + x % 3, 0x107552);
@@ -35,8 +39,8 @@ static void garland(double p) {
             bulb(x, y + 7, x / 12, p);
         }
     }
-    for (int i = 0; i < 3; i++) {
-        int x = 120 + i * 120;
+    for (int i = 1; i < swags; i++) {
+        int x = (int)lround(i * swag_w);
         for (int s = -1; s <= 1; s += 2) {
             oval(x + s * 5, 6, 5, 4, 0xb41035);
             oval(x + s * 6, 5, 3, 2, 0xff3546);
@@ -118,20 +122,26 @@ static void parcel(int x, int y, int w, Color paper, Color ribbon) {
 }
 
 static void holiday_reef(double p) {
-    tree(68, 242, 116, p);
-    tree(412, 242, 84, p + .8);
-    holly_bush(26, 224, p);
+    tree(xedge_l(68), floor_y(242), 116, p);
+    tree(xedge_r(412), floor_y(242), 84, p + .8);
+    holly_bush(xedge_l(26), floor_y(224), p);
     // Stagger two clusters beneath the boughs, leaving the stands visible.
-    parcel(46, 244, 18, 0xc51a41, 0xffcf44);
-    parcel(88, 245, 14, 0x098b79, 0xfff2cd);
-    parcel(54, 251, 11, 0xffaf2c, 0xc91b43);
-    parcel(394, 245, 14, 0x10a78c, 0xffdf56);
-    parcel(432, 245, 17, 0xe73045, 0xffedb6);
-    parcel(423, 252, 11, 0x8341ae, 0xffda56);
+    parcel(xedge_l(46), floor_y(244), 18, 0xc51a41, 0xffcf44);
+    parcel(xedge_l(88), floor_y(245), 14, 0x098b79, 0xfff2cd);
+    parcel(xedge_l(54), floor_y(251), 11, 0xffaf2c, 0xc91b43);
+    parcel(xedge_r(394), floor_y(245), 14, 0x10a78c, 0xffdf56);
+    parcel(xedge_r(432), floor_y(245), 17, 0xe73045, 0xffedb6);
+    parcel(xedge_r(423), floor_y(252), 11, 0x8341ae, 0xffda56);
+    if (W >= 720) {
+        holly_bush(W / 4 + 35, floor_y(236), p + 1.2);
+        parcel(W / 4 + 52, floor_y(249), 12, 0x1ea46c, 0xffef97);
+        holly_bush(W - W / 4 - 35, floor_y(237), p + 2.1);
+        parcel(W - W / 4 - 52, floor_y(249), 13, 0xe73045, 0xffdf56);
+    }
 }
 // A jack-in-the-box star rises on a spring beneath the crab's claw.
 static void surprise(double lift, double p) {
-    int x = 257, y = 242;
+    int x = W / 2 + 17, y = floor_y(242);
     box(x - 13, y - 20, 27, 21, INK);
     box(x - 12, y - 19, 25, 19, 0xb21347);
     box(x - 11, y - 16, 19, 16, 0xf3274d);

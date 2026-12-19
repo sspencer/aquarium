@@ -4,21 +4,38 @@
 
 #ifdef CHECK_PIERS
 static void check_piers(void) {
-    for (int x = 24; x < W; x += 432) {
+    for (int x = 24; x < W; x += W - 48) {
         Swimmer fish = {
             .route = {.type = 0, .laps = 1, .rx = 100, .size = 2}, .pos = {x, 90}, .depth = .80};
         Swimmer marker = {
-            .route = {.type = 0, .laps = 1, .rx = 100, .size = 1}, .pos = {240, 90}, .depth = .10};
+            .route = {.type = 0, .laps = 1, .rx = 100, .size = 1}, .pos = {W / 2, 90}, .depth = .10};
         Swimmer list[] = {fish, marker};
-        memcpy(screen, backdrop, sizeof screen);
+        memcpy(screen, backdrop, frame_bytes());
         paint_school(list, 2, 0);
-        assert(memcmp(screen[90][x], backdrop[90][x], 3) == 0);
+        assert(memcmp(px(screen, x, 90), px(backdrop, x, 90), 3) == 0);
         fish.depth = .15;
         paint_school(&fish, 1, 0);
-        assert(memcmp(screen[90][x], backdrop[90][x], 3) != 0);
+        assert(memcmp(px(screen, x, 90), px(backdrop, x, 90), 3) != 0);
     }
 }
 #endif
+
+static void check_size(int w, int h) {
+    assert(resize_canvas(w, h));
+    seed = 42;
+    setup();
+    plan_paths();
+    smooth_paths();
+    for (int n = 0; n < FRAMES; n += 150) {
+        for (int i = 0; i < COUNT; i++) {
+            Swimmer a = paths[n][i];
+            assert(isfinite(a.pos.x) && isfinite(a.pos.y));
+            assert(a.depth >= 0 && a.depth <= 1);
+        }
+        frame(n);
+        assert(sprite_haze == 0);
+    }
+}
 
 int main(void) {
     setup();
@@ -45,6 +62,10 @@ int main(void) {
 #ifdef CHECK_PIERS
     check_piers();
 #endif
-    puts("900 frames checked");
+    static const int sizes[][2] = {{688, 288}, {960, 270}, {960, 240}, {480, 300}, {270, 480}};
+    for (size_t i = 0; i < sizeof sizes / sizeof *sizes; i++)
+        check_size(sizes[i][0], sizes[i][1]);
+    free_canvas();
+    puts("900 frames + 5 display aspect ratios checked");
     return 0;
 }

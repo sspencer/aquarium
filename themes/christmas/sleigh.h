@@ -76,21 +76,23 @@ static void delivery(int x, int y, double p) {
     oval(x, y + 4, 2, 2, 0xffcf32);
 }
 static void sleigh_pass(int n, double p) {
-    int x = -185 + (int)lround((n - 171) * 1.26);
+    double speed = 1.26 * (W + 217) / 697.0;
+    int x = -185 + (int)lround((n - 171) * speed);
     if (x < -201 || x > W + 32)
         return;
-    int y = 113 + lround(9 * sin(3 * p) + 2 * sin(9 * p));
+    int y = (int)lround(water_y(113)) + (int)lround(9 * sin(3 * p) + 2 * sin(9 * p));
     unsigned char before[52][233][3];
     int left = x - 32 < 0 ? 0 : x - 32, right = x + 201 > W ? W : x + 201;
-    if (left >= right)
+    int top = y - 28 < 0 ? 0 : y - 28, bot = y + 24 > H ? H : y + 24;
+    if (left >= right || top >= bot)
         return;
-    for (int j = 0; j < 52; j++)
-        memcpy(before[j], screen[y - 28 + j][left], 3 * (right - left));
+    for (int j = top; j < bot; j++)
+        memcpy(before[j - (y - 28)], px(screen, left, j), 3 * (right - left));
     delivery(x, y, p);
-    for (int j = y - 28; j < y + 24; j++)
+    for (int j = top; j < bot; j++)
         for (int i = left; i < right; i++) {
-            unsigned char *pixel = screen[j][i], *old = before[j - y + 28][i - left];
-            if (!opening[j][i])
+            unsigned char *pixel = px(screen, i, j), *old = before[j - (y - 28)][i - left];
+            if (!*mask_px(opening, i, j))
                 memcpy(pixel, old, 3);
             else if (memcmp(pixel, old, 3)) {
                 // Far row sits slightly behind the lower row. Preserve the red light.

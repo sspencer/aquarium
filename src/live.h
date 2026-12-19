@@ -13,30 +13,105 @@ static int dismiss(const SDL_Event *event, int saver, Uint64 elapsed) {
            event->type == SDL_EVENT_FINGER_DOWN || event->type == SDL_EVENT_WINDOW_FOCUS_LOST;
 }
 
-static int run_live(SDL_Renderer *renderer, SDL_Texture *texture, int limit, int saver) {
-    if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST) ||
-        !SDL_SetRenderLogicalPresentation(renderer, W, H, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+// Pick a logical pixel-art canvas that matches the display's aspect ratio
+// with crisp integer pixel scaling and zero letterboxing or distortion.
+static void canvas_size(int out_w, int out_h, int *cw, int *ch) {
+    if (out_w <= 0 || out_h <= 0) {
+        *cw = REF_W;
+        *ch = REF_H;
+        return;
+    }
+    double target = (double)out_w * REF_H >= (double)out_h * REF_W
+                        ? (double)out_h / REF_H
+                        : sqrt((double)out_w * out_h / ((double)REF_W * REF_H));
+    int scale = (int)lround(target);
+    if (scale < 1)
+        scale = 1;
+    while (scale > 1 && (out_h / scale < 200 || out_w / scale < 200))
+        scale--;
+    while ((out_w + scale - 1) / scale > 1920 || (out_h + scale - 1) / scale > 1920)
+        scale++;
+    int w = (int)lround((double)out_w / scale);
+    int h = (int)lround((double)out_h / scale);
+    if (w < 160)
+        w = 160;
+    if (h < 160)
+        h = 160;
+    *cw = w;
+    *ch = h;
+}
+
+static SDL_Texture *make_texture(SDL_Renderer *renderer, int w, int h) {
+    SDL_Texture *texture =
+        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, w, h);
+    if (texture && !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST)) {
+        SDL_DestroyTexture(texture);
+        return NULL;
+    }
+    return texture;
+}
+
+static int adapt_canvas(SDL_Renderer *renderer, SDL_Texture **texture, int w, int h) {
+    if (*texture && screen && w == W && h == H)
+        return 1;
+    if (!resize_canvas(w, h))
+        return 0;
+    unsigned saved = seed;
+    seed = 42;
+    scenery();
+    seed = saved;
+    SDL_Texture *next = make_texture(renderer, W, H);
+    if (!next)
+        return 0;
+    SDL_DestroyTexture(*texture);
+    *texture = next;
+    return 1;
+}
+
+static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int saver) {
+    int out_w = REF_W, out_h = REF_H, cw = REF_W, ch = REF_H;
+    SDL_GetCurrentRenderOutputSize(renderer, &out_w, &out_h);
+    canvas_size(out_w, out_h, &cw, &ch);
+    if (!resize_canvas(cw, ch))
+        return 1;
+    setup();
+    SDL_Texture *texture = make_texture(renderer, W, H);
+    if (!texture)
         return 1;
     SDL_HideCursor();
     if (!saver && !SDL_DisableScreenSaver())
         fprintf(stderr, "Idle inhibition unavailable: %s\n", SDL_GetError());
 
-    setup();
     seed = (unsigned)SDL_GetPerformanceCounter() ^ (unsigned)SDL_GetTicksNS();
     Uint64 start = SDL_GetTicksNS();
+    int status = 0;
     for (Uint64 tick = 0; !limit || tick < (Uint64)limit; tick++) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (dismiss(&event, saver, (SDL_GetTicksNS() - start) / SDL_NS_PER_MS))
-                return 0;
+                goto done;
+            if (!saver && event.type == SDL_EVENT_KEY_DOWN &&
+                (event.key.key == SDLK_F11 || event.key.key == SDLK_F)) {
+                bool fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+                SDL_SetWindowFullscreen(window, !fs);
+            }
+        }
+        if (SDL_GetCurrentRenderOutputSize(renderer, &out_w, &out_h) && out_w > 0 && out_h > 0) {
+            canvas_size(out_w, out_h, &cw, &ch);
+            if ((cw != W || ch != H) && !adapt_canvas(renderer, &texture, cw, ch)) {
+                status = 1;
+                goto done;
+            }
         }
         int n = tick % FRAMES;
         live_paths(n);
         frame(n);
-        if (!SDL_UpdateTexture(texture, NULL, screen, sizeof screen[0]) ||
+        if (!SDL_UpdateTexture(texture, NULL, screen, W * 3) ||
             !SDL_RenderClear(renderer) || !SDL_RenderTexture(renderer, texture, NULL, NULL) ||
-            !SDL_RenderPresent(renderer))
-            return 1;
+            !SDL_RenderPresent(renderer)) {
+            status = 1;
+            goto done;
+        }
         Uint64 deadline = start + (tick + 1) * SDL_NS_PER_SECOND / 30;
         Uint64 now = SDL_GetTicksNS();
         if (deadline > now)
@@ -44,7 +119,9 @@ static int run_live(SDL_Renderer *renderer, SDL_Texture *texture, int limit, int
         else if (now - deadline > SDL_NS_PER_SECOND / 4)
             start += now - deadline;
     }
-    return 0;
+done:
+    SDL_DestroyTexture(texture);
+    return status;
 }
 
 int main(int argc, char **argv) {
@@ -62,19 +139,29 @@ int main(int argc, char **argv) {
         SDL_SetHintWithPriority(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1", SDL_HINT_OVERRIDE);
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
-    SDL_Texture *texture = NULL;
     int result = 1;
-    if (SDL_Init(SDL_INIT_VIDEO) &&
-        SDL_CreateWindowAndRenderer("Aquarium", W, H, test ? SDL_WINDOW_HIDDEN : SDL_WINDOW_FULLSCREEN,
-                                    &window, &renderer)) {
-        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, W, H);
-        if (texture)
-            result = run_live(renderer, texture, test ? 12 : 0, saver);
+    if (SDL_Init(SDL_INIT_VIDEO)) {
+        int init_w = REF_W, init_h = REF_H;
+        SDL_WindowFlags flags = test ? SDL_WINDOW_HIDDEN
+                                     : (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                                        SDL_WINDOW_RESIZABLE);
+        if (!test) {
+            const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+            if (mode && mode->w > 0 && mode->h > 0) {
+                init_w = mode->w * 2 / 3;
+                init_h = mode->h * 2 / 3;
+            }
+        }
+        if (SDL_CreateWindowAndRenderer("Aquarium", init_w, init_h, flags, &window, &renderer)) {
+            if (!test)
+                SDL_SyncWindow(window);
+            result = run_live(window, renderer, test ? 12 : 0, saver);
+        }
     }
     if (result)
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
     SDL_EnableScreenSaver();
-    SDL_DestroyTexture(texture);
+    free_canvas();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

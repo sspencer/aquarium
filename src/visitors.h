@@ -23,8 +23,8 @@ static const Color colors[][6] = {
 
 enum { SCHOOL = 9, INDIVIDUALS = 5 };
 typedef struct {
-    int species, color, outside;
-    double span, prior_span, size, target_speed;
+    int species, color, outside, departing, prior_departing;
+    double inner_ratio, prior_inner_ratio, size, target_speed;
 } Visitor;
 static Visitor visitors[INDIVIDUALS];
 static const int species_pool[] = {0,1,3,4,5,6,7};
@@ -44,27 +44,39 @@ static void new_visitor(int id, int first) {
     v->target_speed = (pick(2001)-1000)*.000002;
 }
 
+static double visitor_span(int departing, double inner_ratio) {
+    if (departing)
+        return W / 2.0 + 50.0 + fmax(0.0, (W - (double)REF_W) * 0.02);
+    return inner_ratio * W;
+}
+
 // Vary the reach of the next turn at mid-tank. Some fish circle back,
 // others depart. A replacement enters from the side its predecessor left.
 static void visit_route(Route *r, int id, double p) {
     Visitor *v = &visitors[id];
     double lateral = sin(heading_phase(*r,p));
-    if (v->span == 0) {
+    if (v->inner_ratio == 0) {
         new_visitor(id, 1);
-        v->prior_span = v->span = pick(2) ? 290 : 175;
+        v->prior_departing = v->departing = pick(2);
+        v->prior_inner_ratio = v->inner_ratio = 175.0 / REF_W;
     }
     if (v->outside && fabs(lateral)<.025) {
-        v->prior_span = v->span;
-        v->span = pick(3) ? 290 : 145 + pick(50);
+        v->prior_departing = v->departing;
+        v->prior_inner_ratio = v->inner_ratio;
+        v->departing = pick(3) != 0;
+        if (!v->departing)
+            v->inner_ratio = (145 + pick(50)) / (double)REF_W;
         v->outside = 0;
     }
     if (!v->outside && fabs(lateral)>.985) {
-        if (v->span==290)
+        if (v->departing)
             new_visitor(id, 0);
         v->outside = 1;
     }
-    r->x = W/2;
+    r->x = W / 2.0;
+    double prior = visitor_span(v->prior_departing, v->prior_inner_ratio);
+    double span = visitor_span(v->departing, v->inner_ratio);
     double blend = v->outside ? 1 : fmin(1, fabs(lateral)*2);
-    r->rx = v->prior_span + (v->span - v->prior_span)*blend;
+    r->rx = prior + (span - prior)*blend;
     r->size = v->size;
 }
