@@ -47,13 +47,18 @@ Omit `THEME=christmas` for the default tank.
 
 ```sh
 make live THEME=christmas         # Fullscreen app, F/F11 toggles fullscreen, Escape to exit
+make live CREATURES=+6            # Add 6 creatures above the screen-size default
+make live CREATURES=-4            # Subtract 4 creatures from the screen-size default
+make live CREATURES=35            # Set an explicit creature count
 make screensaver THEME=christmas  # Try the saver manually
 ```
 
-The live app and screensaver adapt their pixel-art canvas to fill the display's
-resolution and aspect ratio (including ultrawide, wide-short, 16:10, and
-portrait screens) with crisp nearest-neighbor scaling and no letterboxing, and
-re-adapt automatically if the window is resized or moved to another monitor.
+The live app and screensaver adapt their pixel-art canvas and creature
+population to fill the display's resolution and aspect ratio (including
+ultrawide, wide-short, 16:10, and portrait screens) with crisp nearest-neighbor
+scaling and no letterboxing, and re-adapt automatically if the window is resized
+or moved to another monitor. Pass `--creatures +N`, `--creatures -N`, or
+`--creatures N` (or `-c`) directly to the live binary to adjust the population.
 Video and still exports remain fixed at 480×270 scaled to 1920×1080.
 
 The app requests idle inhibition while running. This can delay automatic

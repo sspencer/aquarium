@@ -124,15 +124,58 @@ done:
     return status;
 }
 
+static int parse_creatures(const char *s, int *mode, int *arg) {
+    if (!s || !*s)
+        return 0;
+    int m = CREATURES_EXACT;
+    if (*s == '+' || *s == '-') {
+        m = CREATURES_DELTA;
+        if (!s[1] || s[1] < '0' || s[1] > '9')
+            return 0;
+    } else if (*s < '0' || *s > '9') {
+        return 0;
+    }
+    char *end = NULL;
+    long val = strtol(s, &end, 10);
+    if (!end || *end || val < -1000 || val > 1000)
+        return 0;
+    *mode = m;
+    *arg = (int)val;
+    return 1;
+}
+
+static void live_usage(const char *prog) {
+    fprintf(stderr,
+            "Usage: %s [--screensaver] [--creatures N|+N|-N]\n"
+            "  --creatures N|+N|-N  Set creature count, or bump/subtract from screen default\n"
+            "  --screensaver        Run in screensaver mode (exit on input/focus loss)\n",
+            prog);
+}
+
 int main(int argc, char **argv) {
     int saver = 0, test = 0;
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--screensaver"))
+        if (!strcmp(argv[i], "--screensaver")) {
             saver = 1;
-        else if (!strcmp(argv[i], "--smoke-test"))
+        } else if (!strcmp(argv[i], "--smoke-test")) {
             test = 1;
-        else
+        } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
+            live_usage(argv[0]);
+            return 0;
+        } else if (!strcmp(argv[i], "--creatures") || !strcmp(argv[i], "-c")) {
+            if (i + 1 >= argc || !parse_creatures(argv[++i], &creature_mode, &creature_arg)) {
+                live_usage(argv[0]);
+                return 2;
+            }
+        } else if (!strncmp(argv[i], "--creatures=", 12)) {
+            if (!parse_creatures(argv[i] + 12, &creature_mode, &creature_arg)) {
+                live_usage(argv[0]);
+                return 2;
+            }
+        } else {
+            live_usage(argv[0]);
             return 2;
+        }
     }
     // SDL otherwise inhibits idle by default, which would delay Omarchy's lock.
     if (saver)

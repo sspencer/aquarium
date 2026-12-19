@@ -45,6 +45,8 @@ test:
 	done
 
 .PHONY: live live-build live-test
+CREATURES ?=
+LIVE_ARGS := $(if $(CREATURES),--creatures $(CREATURES))
 live-build: $(BIN)-live
 
 $(BIN)-live: src/aquarium.c $(HEADERS) Makefile
@@ -53,21 +55,55 @@ $(BIN)-live: src/aquarium.c $(HEADERS) Makefile
 	$(CC) $(CFLAGS) -DLIVE -Ithemes/$(THEME) $$(pkg-config --cflags sdl3) $< -o $@ $$(pkg-config --libs sdl3) -lm
 
 live: live-build
-	$(BIN)-live
+	$(BIN)-live $(LIVE_ARGS)
 
 live-test: live-build
 	SDL_VIDEODRIVER=dummy $(BIN)-live --smoke-test
 	SDL_VIDEODRIVER=dummy $(BIN)-live --screensaver --smoke-test
+	SDL_VIDEODRIVER=dummy $(BIN)-live --smoke-test --creatures +6
+	SDL_VIDEODRIVER=dummy $(BIN)-live --smoke-test --creatures -4
+	SDL_VIDEODRIVER=dummy $(BIN)-live --smoke-test --creatures=12
 	$(CC) $(CFLAGS) -DLIVE -Ithemes/$(THEME) $$(pkg-config --cflags sdl3) tests/live.c -o $(BIN)-test-live $$(pkg-config --libs sdl3) -lm
 	$(BIN)-test-live
 
 .PHONY: screensaver
 screensaver: live-build
-	$(BIN)-live --screensaver
+	$(BIN)-live --screensaver $(LIVE_ARGS)
 
-.PHONY: install-screensaver remove-screensaver
+.PHONY: install-screensaver remove-screensaver help
 install-screensaver: live-build
 	bash scripts/omarchy-saver $(BIN)-live
 
 remove-screensaver:
 	bash scripts/omarchy-saver remove
+
+help:
+	@printf '%s\n' \
+		'Aquarium targets:' \
+		'  make                      Build the 1080p frame renderer (build/<theme>)' \
+		'  make live                 Build and run fullscreen live app (F/F11 fullscreen, Esc exits)' \
+		'  make live-build           Build the SDL3 live binary only (build/<theme>-live)' \
+		'  make screensaver          Build and run in screensaver mode (exit on input/focus loss)' \
+		'  make install-screensaver  Install selected theme as the Omarchy idle screensaver' \
+		'  make remove-screensaver   Restore the stock Omarchy screensaver' \
+		'  make preview              Export 30-second 1080p MP4 to output/<theme>.mp4' \
+		'  make still                Export a 1080p PNG still to output/<theme>.png' \
+		'  make test                 Run in-memory renderer tests for all themes' \
+		'  make live-test            Run headless SDL smoke tests and live simulation tests' \
+		'  make clean                Remove compiled binaries in build/' \
+		'  make help                 Show this help message' \
+		'' \
+		'Options:' \
+		'  THEME=<name>              Select theme (default: default; available: $(THEMES))' \
+		'  CREATURES=<N|+N|-N>       Set live creature count, or bump/subtract from screen default' \
+		'  FRAME=<0-899>             Frame number for make still (default: 450)' \
+		'  SHARK_SEED=<seed>         Reproducible shark timing for default theme' \
+		'' \
+		'Examples:' \
+		'  make live                                 Run normal (default) tank fullscreen' \
+		'  make live THEME=christmas                 Run Christmas tank fullscreen' \
+		'  make live CREATURES=+6                    Add 6 creatures above display default' \
+		'  make live THEME=christmas CREATURES=-4    Christmas tank with 4 fewer creatures' \
+		'  make install-screensaver THEME=christmas  Install Christmas screensaver' \
+		'  make preview THEME=christmas              Export output/christmas.mp4' \
+		'  make still THEME=christmas FRAME=450      Export frame 450 to output/christmas.png'

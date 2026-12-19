@@ -32,8 +32,46 @@ static void check_canvas_sizes(void) {
     assert(cw <= 1920 && ch <= 1920);
 }
 
+static void check_creatures_cli(void) {
+    int mode = 0, arg = 0;
+    assert(parse_creatures("+6", &mode, &arg) && mode == CREATURES_DELTA && arg == 6);
+    assert(parse_creatures("-4", &mode, &arg) && mode == CREATURES_DELTA && arg == -4);
+    assert(parse_creatures("+0", &mode, &arg) && mode == CREATURES_DELTA && arg == 0);
+    assert(parse_creatures("20", &mode, &arg) && mode == CREATURES_EXACT && arg == 20);
+    assert(parse_creatures("0", &mode, &arg) && mode == CREATURES_EXACT && arg == 0);
+    assert(!parse_creatures("", &mode, &arg));
+    assert(!parse_creatures("+", &mode, &arg));
+    assert(!parse_creatures("-", &mode, &arg));
+    assert(!parse_creatures("abc", &mode, &arg));
+    assert(!parse_creatures("12x", &mode, &arg));
+    assert(!parse_creatures(" 5", &mode, &arg));
+
+    Population base_std = plan_population(480, 270, CREATURES_AUTO, 0);
+    Population base_wide = plan_population(960, 240, CREATURES_AUTO, 0);
+    assert(base_wide.total > base_std.total);
+    assert(base_wide.solo > base_std.solo);
+
+    Population bumped = plan_population(480, 270, CREATURES_DELTA, 6);
+    assert(bumped.total == base_std.total + 6);
+    assert(bumped.solo > base_std.solo);
+
+    Population trimmed = plan_population(480, 270, CREATURES_DELTA, -4);
+    assert(trimmed.total == base_std.total - 4);
+    assert(trimmed.solo < base_std.solo);
+
+    Population exact = plan_population(960, 240, CREATURES_EXACT, 12);
+    assert(exact.total == 12 && exact.solo > 0 && exact.crab == 1);
+
+    Population zero = plan_population(480, 270, CREATURES_EXACT, 0);
+    assert(zero.total == 0 && zero.crab == 0);
+
+    Population huge = plan_population(960, 240, CREATURES_DELTA, 500);
+    assert(huge.total == MAX_CREATURES);
+}
+
 int main(void) {
     check_canvas_sizes();
+    check_creatures_cli();
     SDL_Event e = {.type = SDL_EVENT_KEY_DOWN};
     e.key.key = SDLK_A;
     assert(dismiss(&e, 1, 0) && !dismiss(&e, 0, 0));
@@ -52,8 +90,9 @@ int main(void) {
         live_paths(n);
         if (event_frame == 1)
             events++;
-        for (int i = 0; i < INDIVIDUALS; i++) {
-            Swimmer item = paths[n][COUNT-INDIVIDUALS+i];
+        int ind = current_population().solo;
+        for (int i = 0; i < ind; i++) {
+            Swimmer item = paths[n][LIVE_IND_BASE + i];
             assert(isfinite(item.pos.x) && isfinite(item.pos.y));
             if (tick && visitors[i].species != old[i].species) {
                 assert(visitors[i].color != old[i].color);
@@ -66,24 +105,33 @@ int main(void) {
     }
     assert(events > 2 && events < 15 && changes > 50);
 
-    // Simulate live resizing across ultrawide, wide-short, and portrait screens.
-    static const int live_sizes[][2] = {{960, 270}, {960, 240}, {688, 288}, {270, 480}};
+    // Simulate live resizing across ultrawide, wide-short, and portrait screens,
+    // including creature count bumps and subtractions.
+    static const int live_sizes[][4] = {
+        {960, 270, CREATURES_AUTO, 0},
+        {960, 240, CREATURES_DELTA, 8},
+        {688, 288, CREATURES_DELTA, -5},
+        {270, 480, CREATURES_EXACT, 14},
+    };
     for (size_t s = 0; s < sizeof live_sizes / sizeof *live_sizes; s++) {
+        creature_mode = live_sizes[s][2];
+        creature_arg = live_sizes[s][3];
         assert(resize_canvas(live_sizes[s][0], live_sizes[s][1]));
         unsigned saved = seed;
         seed = 42;
         scenery();
         seed = saved;
         int wide_changes = 0;
+        int ind = current_population().solo;
         for (int tick = 0; tick < 3600; tick++) {
             int n = tick % FRAMES;
             Visitor old[INDIVIDUALS];
             memcpy(old, visitors, sizeof old);
             live_paths(n);
-            for (int i = 0; i < INDIVIDUALS; i++) {
-                Swimmer item = paths[n][COUNT - INDIVIDUALS + i];
+            for (int i = 0; i < ind; i++) {
+                Swimmer item = paths[n][LIVE_IND_BASE + i];
                 assert(isfinite(item.pos.x) && isfinite(item.pos.y));
-                if (visitors[i].species != old[i].species) {
+                if (old[i].inner_ratio && visitors[i].species != old[i].species) {
                     assert(item.pos.x < -36 || item.pos.x > W + 36);
                     wide_changes++;
                 }
@@ -93,6 +141,8 @@ int main(void) {
         }
         assert(wide_changes > 5);
     }
+    creature_mode = CREATURES_AUTO;
+    creature_arg = 0;
     free_canvas();
     printf("10 simulated minutes, %d arrivals, %d events (+ 4 live resize modes)\n", changes, events);
 }

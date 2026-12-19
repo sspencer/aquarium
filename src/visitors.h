@@ -21,13 +21,101 @@ static const Color colors[][6] = {
     {INK,0x90332e,0xff583c,0xffad53,0xfffaf0,0xffffff}
 };
 
-enum { SCHOOL = 9, INDIVIDUALS = 5 };
+enum {
+    SCHOOL = 9,
+    SCHOOL2 = 6,
+    MAX_SIDES = 6,
+    INDIVIDUALS = 24,
+    MAX_CREATURES = 1 + 1 + MAX_SIDES + SCHOOL + SCHOOL2 + INDIVIDUALS
+};
 typedef struct {
     int species, color, outside, departing, prior_departing;
     double inner_ratio, prior_inner_ratio, size, target_speed;
 } Visitor;
 static Visitor visitors[INDIVIDUALS];
 static const int species_pool[] = {0,1,3,4,5,6,7};
+
+enum { CREATURES_AUTO = 0, CREATURES_DELTA = 1, CREATURES_EXACT = 2 };
+static int creature_mode = CREATURES_AUTO;
+static int creature_arg = 0;
+
+typedef struct {
+    int crab, turtle, sides, school1, school2, solo, total;
+} Population;
+
+static Population plan_population(int w, int h, int mode, int arg) {
+    (void)h;
+    int auto_solo = 7 + (w - REF_W) / 110;
+    if (auto_solo < 6)
+        auto_solo = 6;
+    if (auto_solo > 11)
+        auto_solo = 11;
+    int auto_sides = w >= 820 ? 4 : w >= 620 ? 3 : 2;
+    int auto_total = 1 + 1 + auto_sides + SCHOOL + SCHOOL2 + auto_solo;
+
+    int target = auto_total;
+    if (mode == CREATURES_DELTA)
+        target = auto_total + arg;
+    else if (mode == CREATURES_EXACT)
+        target = arg;
+    if (target < 0)
+        target = 0;
+    if (target > MAX_CREATURES)
+        target = MAX_CREATURES;
+
+    Population pop = {1, 1, auto_sides, SCHOOL, SCHOOL2, auto_solo, auto_total};
+    if (target > auto_total) {
+        int extra = target - auto_total;
+        for (int k = 1; k <= extra; k++) {
+            if (k % 4 == 0 && pop.sides < MAX_SIDES)
+                pop.sides++;
+            else if (pop.solo < INDIVIDUALS)
+                pop.solo++;
+            else if (pop.sides < MAX_SIDES)
+                pop.sides++;
+        }
+    } else if (target < auto_total) {
+        int drop = auto_total - target;
+        while (drop > 0 && pop.solo > 3) {
+            pop.solo--;
+            drop--;
+        }
+        while (drop > 0 && pop.school2 > 0) {
+            pop.school2--;
+            drop--;
+        }
+        while (drop > 0 && pop.sides > 2) {
+            pop.sides--;
+            drop--;
+        }
+        while (drop > 0 && pop.school1 > 0) {
+            pop.school1--;
+            drop--;
+        }
+        while (drop > 0 && pop.sides > 0) {
+            pop.sides--;
+            drop--;
+        }
+        while (drop > 0 && pop.solo > 0) {
+            pop.solo--;
+            drop--;
+        }
+        if (drop > 0 && pop.turtle > 0) {
+            pop.turtle = 0;
+            drop--;
+        }
+        if (drop > 0 && pop.crab > 0) {
+            pop.crab = 0;
+            drop--;
+        }
+    }
+    pop.total = pop.crab + pop.turtle + pop.sides + pop.school1 + pop.school2 + pop.solo;
+    return pop;
+}
+
+static Population current_population(void) {
+    return plan_population(W, H, creature_mode, creature_arg);
+}
 
 static void new_visitor(int id, int first) {
     Visitor *v = &visitors[id];
@@ -58,12 +146,12 @@ static void visit_route(Route *r, int id, double p) {
     if (v->inner_ratio == 0) {
         new_visitor(id, 1);
         v->prior_departing = v->departing = pick(2);
-        v->prior_inner_ratio = v->inner_ratio = 175.0 / REF_W;
+        v->prior_inner_ratio = v->inner_ratio = (145 + pick(50)) / (double)REF_W;
     }
     if (v->outside && fabs(lateral)<.025) {
         v->prior_departing = v->departing;
         v->prior_inner_ratio = v->inner_ratio;
-        v->departing = pick(3) != 0;
+        v->departing = pick(2);
         if (!v->departing)
             v->inner_ratio = (145 + pick(50)) / (double)REF_W;
         v->outside = 0;
