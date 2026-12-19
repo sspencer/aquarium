@@ -56,26 +56,3 @@ static void sword(int x, int y, int h, double p) {
         }
     }
 }
-static void garden(double p) {
-    kelp(9, 250, 116, 3 * p, 0);
-    milfoil(40, 240, 92, 3 * p + .2);
-    pennywort(67, 244, 65, 2 * p);
-    sword(99, 254, 48, 3 * p);
-    kelp(126, 248, 30, 4 * p, 0);
-    pennywort(458, 247, 110, 3 * p + 2);
-    kelp(431, 248, 97, 3 * p + 1, 0);
-    milfoil(393, 250, 58, 4 * p);
-    sword(453, 254, 56, 2 * p + 1);
-    sword(26, 257, 41, 3 * p + 2);
-    // Low carpet in the cracks along the stone floor.
-    for (int i = 0; i < 16; i++) {
-        int x = 132 + i * 14, y = 264 - abs(240 - x) / 21;
-        for (int j = -5; j <= 5; j++) {
-            int h = 4 + (i * 31 + j * j) % 8 + 3 * sin(i * 1.7);
-            int u = x + 2 * j + lround(2 * sin(4 * p + i + .4 * j));
-            oval(u, y - h / 2, 2, 1 + h / 2, 0x0a5645);
-            box(u - 1, y - h, 2, 3, 0x49af61);
-            dot(u, y - h, 0xb2d95d);
-        }
-    }
-}

@@ -43,3 +43,31 @@ test:
 		$(CC) $(CFLAGS) -UNDEBUG -DSCENE_TEST $$flags -Ithemes/$$theme tests/scene.c -o build/test-$$theme -lm; \
 		SHARK_SEED=1157354372 build/test-$$theme; \
 	done
+
+.PHONY: live live-build live-test
+live-build: $(BIN)-live
+
+$(BIN)-live: src/aquarium.c $(HEADERS) Makefile
+	@mkdir -p build
+	@pkg-config --exists sdl3 || { echo "Install SDL3 and pkg-config to build live mode"; exit 1; }
+	$(CC) $(CFLAGS) -DLIVE -Ithemes/$(THEME) $$(pkg-config --cflags sdl3) $< -o $@ $$(pkg-config --libs sdl3) -lm
+
+live: live-build
+	$(BIN)-live
+
+live-test: live-build
+	SDL_VIDEODRIVER=dummy $(BIN)-live --smoke-test
+	SDL_VIDEODRIVER=dummy $(BIN)-live --screensaver --smoke-test
+	$(CC) $(CFLAGS) -DLIVE -Ithemes/$(THEME) $$(pkg-config --cflags sdl3) tests/live.c -o $(BIN)-test-live $$(pkg-config --libs sdl3) -lm
+	$(BIN)-test-live
+
+.PHONY: screensaver
+screensaver: live-build
+	$(BIN)-live --screensaver
+
+.PHONY: install-screensaver remove-screensaver
+install-screensaver: live-build
+	bash scripts/omarchy-saver $(BIN)-live
+
+remove-screensaver:
+	bash scripts/omarchy-saver remove

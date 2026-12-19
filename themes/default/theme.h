@@ -2,6 +2,11 @@
 #include "tank.h"
 #include "shark.h"
 
+#ifdef LIVE
+static void next_event(void) {
+    schedule_visit();
+}
+#endif
 static void setup(void) {
     scenery();
     schedule_visit();
@@ -60,4 +65,51 @@ static Point adjust_path(Point pos, int n, int type) {
         pos.y += encounter(pos, nose, 125) * (type == 2 ? 35 : 19) * tanh((pos.y - 158) / 12);
     }
     return pos;
+}
+
+static void garden(double p) {
+    kelp(9, 250, 116, 3 * p, 0);
+    milfoil(40, 240, 92, 3 * p + .2);
+    pennywort(67, 244, 65, 2 * p);
+    sword(99, 254, 48, 3 * p);
+    kelp(126, 248, 30, 4 * p, 0);
+    pennywort(458, 247, 110, 3 * p + 2);
+    kelp(431, 248, 97, 3 * p + 1, 0);
+    milfoil(393, 250, 58, 4 * p);
+    sword(453, 254, 56, 2 * p + 1);
+    sword(26, 257, 41, 3 * p + 2);
+    // Low carpet in the cracks along the stone floor.
+    for (int i = 0; i < 16; i++) {
+        int x = 132 + i * 14, y = 264 - abs(240 - x) / 21;
+        for (int j = -5; j <= 5; j++) {
+            int h = 4 + (i * 31 + j * j) % 8 + 3 * sin(i * 1.7);
+            int u = x + 2 * j + lround(2 * sin(4 * p + i + .4 * j));
+            oval(u, y - h / 2, 2, 1 + h / 2, 0x0a5645);
+            box(u - 1, y - h, 2, 3, 0x49af61);
+            dot(u, y - h, 0xb2d95d);
+        }
+    }
+}
+
+static void jelly(int x, int y, double p) {
+    glow(x, y, 25, 0x371355);
+    for (int k = -2; k <= 2; k++)
+        for (int j = 0; j < 15 + 3 * sin(p + k); j++) {
+            int u = x + 3 * k + 2 * sin(p + j * .37 + k);
+            box(u - 1, y + j, 3, 2, INK);
+            dot(u, y + j, k % 2 ? 0xf77dff : 0xa66cfa);
+        }
+    int w = 11 + round(sin(p));
+    oval(x, y - 3, w, 9, INK);
+    oval(x, y - 3, w - 2, 7, 0x9551db);
+    oval(x, y - 5, w - 4, 5, 0xff88ed);
+    box(x - 4, y - 9, 4, 2, 0xffdeff);
+    box(x - w, y, 2 * w + 1, 4, INK);
+    box(x - w + 1, y + 1, 2 * w - 1, 2, 0xff9ffd);
+    for (int i = -1; i <= 1; i += 2)
+        box(x + i * 4, y - 5, 2, 4, INK);
+}
+
+static void side_swimmer(int x, int y, double p, int right) {
+    jelly(x, y, (right ? 15 : 17) * p);
 }

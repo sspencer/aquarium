@@ -34,10 +34,41 @@ static double encounter(Point a, Point b, double radius) {
     return d < 1 ? (1 - d * d) * (1 - d * d) : 0;
 }
 
+// Live events have their own timeline. Exports keep the fixed preview timing.
+#ifdef LIVE
+static int event_frame;
+static double crab_offset, turtle_offset;
+#else
+static const double crab_offset = 0, turtle_offset = 0;
+#endif
+static int event_time(int n) {
+#ifdef LIVE
+    (void)n;
+    return event_frame;
+#else
+    return n;
+#endif
+}
 #include "theme.h"
+#ifdef LIVE
+#include "visitors.h"
+#else
+enum { SCHOOL = 9, INDIVIDUALS = 5 };
+#endif
 static void swimmer(Route r, double p, Point pos, int id) {
     int k = r.type, w = widths[k], h = heights[k];
     const Color *c = palettes[k];
+    const char **sprite = sprites[k];
+#ifdef LIVE
+    if (k != 2) {
+        const Visitor *v = &visitors[id];
+        k = v->species;
+        sprite = k == 6 ? butterfly : k == 7 ? wrasse : sprites[k];
+        w = k == 6 ? 18 : k == 7 ? 26 : widths[k];
+        h = k == 6 ? 14 : k == 7 ? 9 : heights[k];
+        c = colors[v->color];
+    }
+#endif
     Point next = position(r, p + .004), prev = position(r, p - .004);
     double dx = (next.x - prev.x) / .008, dy = (next.y - prev.y) / .008;
     double speed = fabs(dx) / (r.rx * r.laps);
@@ -98,7 +129,7 @@ static void swimmer(Route r, double p, Point pos, int id) {
         int offset = lround((i - width * .5) * .32 * tanh(dy / (18 + fabs(dx))) +
                             scale * tail * tail * (1.1 + fmin(speed, 1.5)) * sin(beat - 5 * f));
         for (int j = 0; j < height; j++) {
-            const char *row = sprites[k][j * h / height];
+            const char *row = sprite[j * h / height];
             if (u >= (int)strlen(row) || row[u] == ' ')
                 continue;
             dot(x + dir * (i - width / 2), y + j - height / 2 + offset,
@@ -214,7 +245,7 @@ typedef struct {
     double depth;
     int id;
 } Swimmer;
-enum { TURTLE = 6, JELLY_LEFT, JELLY_RIGHT };
+enum { TURTLE = 6, SIDE_LEFT, SIDE_RIGHT };
 static void paint_school(Swimmer *list, int count, double p) {
     for (int i = 1; i < count; i++) {
         Swimmer item = list[i];
@@ -237,13 +268,11 @@ static void paint_school(Swimmer *list, int count, double p) {
         sprite_haze = .34 * item.depth;
         switch (item.route.type) {
         case TURTLE:
-            turtle(pos.x, pos.y, cos(p + 3.55) > 0 ? 1 : -1, p);
+            turtle(pos.x, pos.y, cos(p + turtle_offset + 3.55) > 0 ? 1 : -1, p);
             break;
-        case JELLY_LEFT:
-            jelly(pos.x, pos.y, 17 * p);
-            break;
-        case JELLY_RIGHT:
-            jelly(pos.x, pos.y, 15 * p);
+        case SIDE_LEFT:
+        case SIDE_RIGHT:
+            side_swimmer(pos.x, pos.y, p, item.route.type == SIDE_RIGHT);
             break;
         default:
             item.route.size *= 1.15 - .30 * item.depth;
@@ -254,21 +283,29 @@ static void paint_school(Swimmer *list, int count, double p) {
     if (!front_drawn)
         overlay_piers();
 }
-enum { SCHOOL = 9, INDIVIDUALS = 5, COUNT = SCHOOL + 3 + INDIVIDUALS };
+enum { COUNT = SCHOOL + 3 + INDIVIDUALS };
 static Swimmer paths[FRAMES][COUNT];
 static double alerts[FRAMES];
 
+// Exports use zero offsets. Live mode updates the school and each soloist independently.
+static double offsets[INDIVIDUALS + 1];
 static void initial_paths(int n) {
     double p = tau * n / FRAMES;
-    static const Route routes[] = {{0, 1, 241, 71, 273, 19, -.49, 1.85},
+    Route routes[] = {{0, 1, 241, 71, 273, 19, -.49, 1.85},
                                    {1, 1, 226, 115, 102, 30, 2.59, 1.9},
                                    {3, 2, 242, 143, 278, 21, 4.04, 1.55},
                                    {4, 1, 239, 177, 102, 13, 1.02, 1.48},
                                    {5, 1, 248, 84, 146, 20, 1.05, 1.55}};
+    for (int i = 0; i < INDIVIDUALS; i++)
+        routes[i].phase += offsets[i];
+#ifdef LIVE
+    for (int i = 0; i < INDIVIDUALS; i++)
+        visit_route(&routes[i], i, p);
+#endif
     Swimmer *list = paths[n];
     int count = 0;
     Point bottom_fish = position(routes[3], p);
-    double alert = encounter(bottom_fish, (Point){crab_x(p), 221}, 72);
+    double alert = encounter(bottom_fish, (Point){crab_x(p + crab_offset), 221}, 72);
     bottom_fish.y -= 14 * alert;
     for (int i = 0; i < SCHOOL; i++) {
         // Stagger each turn and preserve space between neighbors.
@@ -278,21 +315,21 @@ static void initial_paths(int n) {
                    127 + (i / 3 - 1) * 13 + 4 * sin(5 * p + 2 * i),
                    112,
                    26,
-                   .14 * (i / 3) + .024 * sin(i * 4.),
+                   offsets[INDIVIDUALS] + .14 * (i / 3) + .024 * sin(i * 4.),
                    .94 + .1 * cos(i)};
         Point small = position(r, p);
         double depth = swim_depth(r, p, i);
         list[count++] = (Swimmer){r, small, depth, i};
     }
     list[count++] = (Swimmer){{.type = TURTLE},
-                              {240 + 285 * sin(p + 3.55), 43 + 8 * sin(3 * p) + 2 * sin(11 * p)},
-                              .5 - .35 * cos(p + 3.55),
+                              {240 + 285 * sin(p + turtle_offset + 3.55), 43 + 8 * sin(3 * p) + 2 * sin(11 * p)},
+                              .5 - .35 * cos(p + turtle_offset + 3.55),
                               0};
-    list[count++] = (Swimmer){{.type = JELLY_LEFT},
+    list[count++] = (Swimmer){{.type = SIDE_LEFT},
                               {68 + 29 * cos(p), 92 + 20 * sin(2 * p) + 4 * sin(17 * p)},
                               .5 + .34 * cos(p),
                               0};
-    list[count++] = (Swimmer){{.type = JELLY_RIGHT},
+    list[count++] = (Swimmer){{.type = SIDE_RIGHT},
                               {416 + 22 * cos(2 * p), 114 + 20 * cos(3 * p) + 3 * sin(15 * p)},
                               .5 - .34 * cos(2 * p),
                               0};
@@ -303,19 +340,93 @@ static void initial_paths(int n) {
     }
     for (int i = 0; i < count; i++)
         if (list[i].route.type < TURTLE)
-            list[i].pos = adjust_path(list[i].pos, n, list[i].route.type);
+            list[i].pos = adjust_path(list[i].pos, event_time(n), list[i].route.type);
     alerts[n] = alert;
 }
 
 // Half extents include fins and headwear. A consistent passing side keeps
 // two swimmers from changing their minds halfway through a close approach.
-static const double half_w[] = {25, 18, 6, 29, 16, 20, 29, 11, 11};
+static const double half_w[] = {25, 18, 6, 29, 16, 20, 29, 14, 16};
 static const double half_h[] = {20, 18, 6, 12, 15, 12, 16, 15, 15};
 static const int lane[] = {2, 5, 6, 10, 11, 3, 1, 4, 4};
 static int order(const Swimmer *a) {
     return lane[a->route.type] + (a->route.type == 2 ? a->id / 3 : 0);
 }
 
+static void separate(Swimmer *school, double *desired) {
+    for (int i = 0; i < COUNT; i++)
+        for (int j = i + 1; j < COUNT; j++) {
+            Swimmer *a = &school[i], *b = &school[j];
+            int ka = a->route.type, kb = b->route.type;
+            double dx = fabs(a->pos.x - b->pos.x), dz = fabs(a->depth - b->depth);
+            double range = half_w[ka] + half_w[kb] + 8;
+            if (dx >= range + 24 ||
+                (order(a) == order(b) && dx > half_w[ka] + half_w[kb] + 1))
+                continue;
+            double x = fmax(0, dx - range) / 24, z = fmax(0, dz - .22) / .46;
+            double gap =
+                (half_h[ka] + half_h[kb] + 8) * (1 - x * x) * (1 - .28 * fmin(1, z * z));
+            int top = order(a) < order(b) ? i : j, bottom = top == i ? j : i;
+            double push = gap + desired[top] - desired[bottom];
+            if (push <= 0)
+                continue;
+            push *= 1 - x * x;
+            double share = school[top].route.type == TURTLE ? .12 : .5;
+            desired[top] -= share * push;
+            desired[bottom] += (1 - share) * push;
+        }
+}
+
+#ifdef LIVE
+// Keep momentum across the 900-frame scenery boundary. Slowly change cruising
+// speed so that different fish meet on each pass, without abrupt changes in yaw.
+static void live_paths(int n) {
+    static double speed[INDIVIDUALS + 1], target[INDIVIDUALS + 1], previous[COUNT];
+    static int started, pause;
+    static double crab_rate, turtle_rate;
+    if (!started) {
+        crab_offset = tau * pick(1000) / 1000.;
+        turtle_offset = tau * pick(1000) / 1000.;
+    }
+    if (n % 150 == 0) {
+        crab_rate = -.003 + pick(3000)*.000001;
+        turtle_rate = -.001 + pick(2000)*.000001;
+    }
+    crab_offset += crab_rate;
+    turtle_offset += turtle_rate;
+    if (pause) {
+        pause--;
+    } else if (++event_frame == FRAMES) {
+        event_frame = 0;
+        pause = 30 * (25 + pick(91));
+        next_event();
+    }
+    for (int i = 0; i <= INDIVIDUALS; i++) {
+        if (!started)
+            offsets[i] = tau * pick(10000) / 10000.;
+        if (n % 90 == 0)
+            target[i] = (pick(2001) - 1000) * .000002;
+        double cruise = i == INDIVIDUALS ? 0 : visitors[i].target_speed;
+        speed[i] += .025 * (target[i] + cruise - speed[i]);
+        offsets[i] = fmod(offsets[i] + speed[i], tau);
+    }
+    initial_paths(n);
+    double y[COUNT];
+    for (int i = 0; i < COUNT; i++)
+        y[i] = paths[n][i].pos.y;
+    for (int pass = 0; pass < 10; pass++) {
+        separate(paths[n], y);
+        for (int i = 0; i < COUNT; i++)
+            y[i] = fmax(29, fmin(191, y[i]));
+    }
+    for (int i = 0; i < COUNT; i++) {
+        if (started)
+            y[i] = previous[i] + fmax(-3, fmin(3, .25 * (y[i] - previous[i])));
+        previous[i] = paths[n][i].pos.y = y[i];
+    }
+    started = 1;
+}
+#else
 static void plan_paths(void) {
     static double home[FRAMES][COUNT], desired[FRAMES][COUNT];
     for (int n = 0; n < FRAMES; n++) {
@@ -330,27 +441,7 @@ static void plan_paths(void) {
             Swimmer *school = paths[n];
             for (int i = 0; i < COUNT; i++)
                 desired[n][i] = school[i].pos.y + .035 * (home[n][i] - school[i].pos.y);
-            for (int i = 0; i < COUNT; i++)
-                for (int j = i + 1; j < COUNT; j++) {
-                    Swimmer *a = &school[i], *b = &school[j];
-                    int ka = a->route.type, kb = b->route.type;
-                    double dx = fabs(a->pos.x - b->pos.x), dz = fabs(a->depth - b->depth);
-                    double range = half_w[ka] + half_w[kb] + 8;
-                    if (dx >= range + 24 ||
-                        (order(a) == order(b) && dx > half_w[ka] + half_w[kb] + 1))
-                        continue;
-                    double x = fmax(0, dx - range) / 24, z = fmax(0, dz - .22) / .46;
-                    double gap =
-                        (half_h[ka] + half_h[kb] + 8) * (1 - x * x) * (1 - .28 * fmin(1, z * z));
-                    int top = order(a) < order(b) ? i : j, bottom = top == i ? j : i;
-                    double push = gap + desired[n][top] - desired[n][bottom];
-                    if (push <= 0)
-                        continue;
-                    push *= 1 - x * x;
-                    double share = school[top].route.type == TURTLE ? .12 : .5;
-                    desired[n][top] -= share * push;
-                    desired[n][bottom] += (1 - share) * push;
-                }
+            separate(school, desired[n]);
         }
         for (int n = 0; n < FRAMES; n++)
             for (int i = 0; i < COUNT; i++) {
@@ -374,9 +465,10 @@ static void smooth_paths(void) {
             paths[n][i].pos.y = smoothed[n];
     }
 }
+#endif
 static void reef(int n, double p) {
     Swimmer list[COUNT];
     memcpy(list, paths[n], sizeof list);
     paint_school(list, COUNT, p);
-    crab(crab_x(p), 235, p, alerts[n]);
+    crab(crab_x(p + crab_offset), 235, p + crab_offset, alerts[n]);
 }

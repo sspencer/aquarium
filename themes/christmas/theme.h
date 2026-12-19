@@ -2,11 +2,15 @@
 #include "tank.h"
 #include "decor.h"
 #include "sleigh.h"
+#include "wildlife.h"
 
 static double crab_x(double p) {
     return 169 + 61 * fmin(1, 1.55 * (1 - cos(p)) / 2);
 }
 
+#ifdef LIVE
+static void next_event(void) {}
+#endif
 static void setup(void) {
     scenery();
 }
@@ -16,12 +20,12 @@ static void background(int n, double p) {
     ripples(p);
     sunlight(p);
     garland(p);
-    sand_shadow(crab_x(p), 243, 24, 6, .85);
+    sand_shadow(crab_x(p + crab_offset), 243, 24, 6, .85);
 }
 static void foreground(int n, double p) {
     (void)n;
-    anemone(135, 244, p);
-    anemone(365, 242, p + 1);
+    sand_shadow(351, 246, 22, 5, .85);
+    anemone(351, 245, p + 1);
     holiday_reef(p);
 }
 static Point adjust_path(Point pos, int n, int type) {

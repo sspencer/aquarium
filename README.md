@@ -1,8 +1,12 @@
-# Micca Aquarium
+# Aquarium
 
-A C11 pixel-art aquarium for a landscape display. The renderer runs on a
-computer. Copy the resulting MP4 to a USB drive for the Micca and select
-repeat-one playback.
+A pixel-art aquarium written in C11. Run it fullscreen, use it as an Omarchy
+screensaver, or export a 1080p video for a Micca media player.
+
+```sh
+git clone https://github.com/sspencer/aquarium.git
+cd aquarium
+```
 
 ## Build and test
 
@@ -17,7 +21,12 @@ make test                    # Check both tanks in memory
 make clean                   # Remove compiled binaries
 ```
 
-## Export a preview
+## Generate a video for the Micca
+
+From the project directory, run one of the preview commands below. Make
+builds the selected C renderer and pipes its frames directly to FFmpeg.
+Copy the resulting MP4 from `output/` onto the USB drive. The exporter
+currently supports 30 seconds only.
 
 ```sh
 make preview                  # output/default.mp4
@@ -30,6 +39,68 @@ FFmpeg scales the 480×270 artwork by four with nearest-neighbor sampling.
 Stills accept frame numbers 0–899 and write a PNG named for the theme.
 Each export replaces that theme's previous output of the same type.
 The current planner covers one 900-frame cycle.
+
+## App and screensaver
+
+Run these from a graphical terminal in the project directory with SDL3 and pkg-config installed.
+Omit `THEME=christmas` for the default tank.
+
+```sh
+make live THEME=christmas         # Fullscreen app, Escape to exit
+make screensaver THEME=christmas  # Try the saver manually
+```
+
+The app requests idle inhibition while running. This can delay automatic
+locking, so quit before leaving the computer. The screensaver allows idle
+locking and exits on a keypress, mouse motion, click, wheel, touch or
+window focus loss. Mouse motion is ignored during the first 300 ms to
+filter startup events. The screensaver itself does not lock the computer.
+
+Both modes render at a target of 30 fps. Independent cruising speeds and
+changing turn distances let fish circle back or leave the tank. When a
+visitor clears the edge, a new species and palette can swim in. The
+school remains together. The crab and turtle have separate timing, and
+the shark or sleigh pauses for a random interval between visits. Scenery
+animations still cycle. Live simulation does not restart at the end of
+the 30-second export timeline.
+
+### Automatic startup on Omarchy
+
+```sh
+make install-screensaver THEME=christmas
+make install-screensaver THEME=default  # Switch to Sunken Vault
+make remove-screensaver                 # Restore the Omarchy saver
+```
+
+Omarchy Shell controls the idle and lock timers. Installation copies the selected binary to
+`~/.local/lib/aquarium/screensaver` and adds a marked block to
+`~/.bash_profile` for Omarchy Shell's idle launch command only. The first
+install backs up the profile in `~/.local/lib/aquarium/bash_profile.original`.
+The integration relies on Omarchy using its current Bash login command.
+It respects the screensaver-off toggle and leaves the manual Omarchy
+launcher, lock service and timers alone. Reinstall after changing the code.
+
+### Build and sync
+
+The Omarchy packages are `gcc make pkgconf sdl3`. Use `make live-build`
+to compile only or `make live-test` to check both SDL modes headlessly
+and simulate ten minutes of fish changes. Add the theme argument as above.
+
+### Working across machines
+
+Run `git pull --ff-only` before editing. After testing, review your changes,
+stage the files you want to share, then commit and push.
+
+```sh
+git status
+git add -p
+git commit -m "Describe the change"
+git push
+```
+
+Use `git add <path>` for new files. On the other machine, run
+`git pull --ff-only` and rebuild. Run `make install-screensaver THEME=christmas`
+again to update the installed Christmas screensaver.
 
 ## Themes
 

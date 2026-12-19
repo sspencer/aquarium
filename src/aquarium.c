@@ -1,4 +1,4 @@
-// Theme-independent, fixed-duration preview renderer. RGB24 on stdout.
+// Shared frame renderer for RGB24 export and SDL playback.
 #include "pixels.h"
 #include "water.h"
 #include "plants.h"
@@ -7,7 +7,7 @@
 static void frame(int n) {
     double p = tau * n / FRAMES;
     memcpy(screen, backdrop, sizeof screen);
-    background(n, p);
+    background(event_time(n), p);
     for (int i = 0; i < 98; i++) {
         int x = 25 + (i * 137) % 430 + 4 * sin(3 * p + i);
         int y = (i * 73 + 225 - n / 4) % 225;
@@ -29,7 +29,9 @@ static void frame(int n) {
     garden(p);
     foreground(n, p);
 }
-#ifndef SCENE_TEST
+#ifdef LIVE
+#include "live.h"
+#elif !defined(SCENE_TEST)
 int main(int argc, char **argv) {
     int start = 0, end = FRAMES;
     if (argc > 1) {

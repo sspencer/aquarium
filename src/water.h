@@ -1,21 +1,3 @@
-static void jelly(int x, int y, double p) {
-    glow(x, y, 25, 0x371355);
-    for (int k = -2; k <= 2; k++)
-        for (int j = 0; j < 15 + 3 * sin(p + k); j++) {
-            int u = x + 3 * k + 2 * sin(p + j * .37 + k);
-            box(u - 1, y + j, 3, 2, INK);
-            dot(u, y + j, k % 2 ? 0xf77dff : 0xa66cfa);
-        }
-    int w = 11 + round(sin(p));
-    oval(x, y - 3, w, 9, INK);
-    oval(x, y - 3, w - 2, 7, 0x9551db);
-    oval(x, y - 5, w - 4, 5, 0xff88ed);
-    box(x - 4, y - 9, 4, 2, 0xffdeff);
-    box(x - w, y, 2 * w + 1, 4, INK);
-    box(x - w + 1, y + 1, 2 * w - 1, 2, 0xff9ffd);
-    for (int i = -1; i <= 1; i += 2)
-        box(x + i * 4, y - 5, 2, 4, INK);
-}
 static void kelp(int x, int y, int h, double p, int red) {
     for (int k = -2; k <= 2; k++) {
         int length = h - abs(k) * h / 5;

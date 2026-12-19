@@ -1,0 +1,36 @@
+#!/bin/bash
+# Omarchy Shell launches its idle command through a noninteractive login Bash.
+# Limit the override to that command. Keep the stock manual launcher available.
+set -eu
+profile="$HOME/.bash_profile"
+dir="$HOME/.local/lib/aquarium"
+begin='# BEGIN aquarium idle launcher'
+end='# END aquarium idle launcher'
+if [[ $1 == remove ]]; then
+    if grep -qxF "$begin" "$profile" && grep -qxF "$end" "$profile"; then
+        sed -i "/^$begin$/,/^$end$/d" "$profile"
+    fi
+    rm -f "$dir/screensaver"
+    exit
+fi
+[[ -f "$profile" && -x "$1" ]] || exit 1
+mkdir -p "$dir"
+install -m 755 "$1" "$dir/screensaver.new"
+mv "$dir/screensaver.new" "$dir/screensaver"
+if ! grep -qxF "$begin" "$profile"; then
+    cp -p -n "$profile" "$dir/bash_profile.original" || test -f "$dir/bash_profile.original"
+    cat >> "$profile" <<'PROFILE'
+# BEGIN aquarium idle launcher
+if [[ ${BASH_EXECUTION_STRING-} == *'omarchy-shell lock isLocked'*' || omarchy-launch-screensaver' ]]; then
+    omarchy-launch-screensaver() {
+        if omarchy-toggle-enabled screensaver-off; then return 0; fi
+        if [[ -x "$HOME/.local/lib/aquarium/screensaver" ]]; then
+            "$HOME/.local/lib/aquarium/screensaver" --screensaver && return 0
+        fi
+        command omarchy-launch-screensaver "$@"
+    }
+fi
+# END aquarium idle launcher
+PROFILE
+fi
+bash -n "$profile"

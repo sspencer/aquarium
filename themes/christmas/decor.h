@@ -47,7 +47,13 @@ static void garland(double p) {
     }
 }
 static void tree(int x, int y, int h, double p) {
-    box(x - 3, y - 18, 7, 19, 0x713535);
+    // Extend through the lowest tier even on the taller tree.
+    sand_shadow(x, y + 1, 24, 6, .9);
+    box(x - 5, y - h / 3, 11, h / 3 + 1, INK);
+    box(x - 4, y - h / 3, 9, h / 3, 0x883c2f);
+    box(x - 3, y - h / 3, 3, h / 3, 0xd97b3e);
+    box(x - 9, y - 3, 19, 4, 0x492039);
+    box(x - 8, y - 3, 17, 2, 0xfab348);
     for (int tier = 3; tier >= 0; tier--) {
         int top = y - h + tier * h / 6;
         int length = h / 3;
@@ -106,23 +112,22 @@ static void holly_bush(int x, int y, double p) {
         dot(u - 1, v - 1, 0xffddaa);
     }
 }
+static void parcel(int x, int y, int w, Color paper, Color ribbon) {
+    sand_shadow(x, y + 1, w, 5, .92);
+    gift(x, y, w, paper, ribbon);
+}
+
 static void holiday_reef(double p) {
-    tree(69, 242, 119, p);
-    tree(416, 243, 76, p + .8);
-    holly_bush(33, 234, p);
-    holly_bush(454, 230, p + 1);
-    gift(39, 251, 17, 0xe8203d, 0xffd555);
-    gift(60, 252, 13, 0x10be83, 0xfff5ce);
-    // Set the parcels into the sand in front of the roots.
-    sand_shadow(387, 253, 16, 5, .84);
-    sand_shadow(406, 253, 18, 5, .85);
-    sand_shadow(428, 256, 17, 5, .82);
-    sand_shadow(448, 253, 14, 5, .8);
-    gift(387, 252, 15, 0x008f6a, 0xffe39e);
-    gift(406, 252, 21, 0xd91837, 0xffdf56);
-    gift(428, 255, 18, 0xec263e, 0xffe356);
-    gift(448, 252, 14, 0xffb72b, 0xe62d33);
-    gift(106, 237, 13, 0x008885, 0xffefcc);
+    tree(68, 242, 116, p);
+    tree(412, 242, 84, p + .8);
+    holly_bush(26, 224, p);
+    // Stagger two clusters beneath the boughs, leaving the stands visible.
+    parcel(46, 244, 18, 0xc51a41, 0xffcf44);
+    parcel(88, 245, 14, 0x098b79, 0xfff2cd);
+    parcel(54, 251, 11, 0xffaf2c, 0xc91b43);
+    parcel(394, 245, 14, 0x10a78c, 0xffdf56);
+    parcel(432, 245, 17, 0xe73045, 0xffedb6);
+    parcel(423, 252, 11, 0x8341ae, 0xffda56);
 }
 // A jack-in-the-box star rises on a spring beneath the crab's claw.
 static void surprise(double lift, double p) {
