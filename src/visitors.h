@@ -93,7 +93,7 @@ enum {
     SCHOOL2 = 6,
     MAX_SIDES = 6,
     INDIVIDUALS = 36,
-    MAX_CREATURES = 1 + 1 + MAX_SIDES + SCHOOL + SCHOOL2 + INDIVIDUALS
+    MAX_CREATURES = 3 + 1 + 1 + MAX_SIDES + SCHOOL + SCHOOL2 + INDIVIDUALS
 };
 
 typedef struct {
@@ -124,7 +124,7 @@ static int creature_mode = CREATURES_AUTO;
 static int creature_arg = 0;
 
 typedef struct {
-    int crab, turtle, sides, school1, school2, solo, total;
+    int hermit, pair, crab, turtle, sides, school1, school2, solo, total;
 } Population;
 
 static Population plan_population(int w, int h, int mode, int arg) {
@@ -135,7 +135,7 @@ static Population plan_population(int w, int h, int mode, int arg) {
     if (auto_solo > 18)
         auto_solo = 18;
     int auto_sides = w >= 820 ? 5 : w >= 620 ? 4 : 3;
-    int auto_total = 1 + 1 + auto_sides + SCHOOL + SCHOOL2 + auto_solo;
+    int auto_total = 3 + 1 + 1 + auto_sides + SCHOOL + SCHOOL2 + auto_solo;
 
     int target = auto_total;
     if (mode == CREATURES_DELTA)
@@ -147,7 +147,7 @@ static Population plan_population(int w, int h, int mode, int arg) {
     if (target > MAX_CREATURES)
         target = MAX_CREATURES;
 
-    Population pop = {1, 1, auto_sides, SCHOOL, SCHOOL2, auto_solo, auto_total};
+    Population pop = {1, 2, 1, 1, auto_sides, SCHOOL, SCHOOL2, auto_solo, auto_total};
     if (target > auto_total) {
         int extra = target - auto_total;
         for (int k = 1; k <= extra; k++) {
@@ -180,6 +180,14 @@ static Population plan_population(int w, int h, int mode, int arg) {
             pop.sides--;
             drop--;
         }
+        if (drop >= 2) {
+            pop.pair = 0;
+            drop -= 2;
+        }
+        if (drop > 0) {
+            pop.hermit = 0;
+            drop--;
+        }
         while (drop > 0 && pop.solo > 0) {
             pop.solo--;
             drop--;
@@ -193,7 +201,7 @@ static Population plan_population(int w, int h, int mode, int arg) {
             drop--;
         }
     }
-    pop.total = pop.crab + pop.turtle + pop.sides + pop.school1 + pop.school2 + pop.solo;
+    pop.total = pop.hermit + pop.pair + pop.crab + pop.turtle + pop.sides + pop.school1 + pop.school2 + pop.solo;
     return pop;
 }
 

@@ -4,6 +4,11 @@
 #include "sleigh.h"
 #include "wildlife.h"
 
+// The crab reaches the parcel after it lands, even when live events pause.
+static double crab_phase(int n, double p) {
+    (void)p;
+    return tau * (event_time(n) - 230) / FRAMES;
+}
 static double crab_x(double p) {
     return (W / 2 - 71) + 61 * fmin(1, 1.55 * (1 - cos(p)) / 2);
 }
@@ -16,11 +21,11 @@ static void setup(void) {
 }
 static void background(int n, double p) {
     current(p);
-    sleigh_pass(n, p);
+    sleigh_pass(n, tau * n / FRAMES);
     ripples(p);
     sunlight(p);
     garland(p);
-    sand_shadow(crab_x(p + crab_offset), floor_y(243), 24, 6, .85);
+    sand_shadow(crab_x(crab_phase(n, p)), floor_y(243), 24, 6, .85);
 }
 static void foreground(int n, double p) {
     (void)n;
@@ -28,11 +33,6 @@ static void foreground(int n, double p) {
     sand_shadow(ax, floor_y(246), 22, 5, .85);
     anemone(ax, floor_y(245), p + 1);
     holiday_reef(p);
-}
-static Point adjust_path(Point pos, int n, int type) {
-    (void)n;
-    (void)type;
-    return pos;
 }
 static void draw_hat(int x, int y, int d, int r, double p) {
     santa(x, y, d, r, p);
@@ -43,14 +43,22 @@ static void draw_shark_hat(Shark s, double p) {
 }
 #endif
 static double lid_height(double p) {
-    double lift = fmin(1, fmax(0, (-cos(p) - .55) * 3.8));
+    double lift = fmin(1, fmax(0, (-cos(p) - .68) * 4.5));
     return lift * lift * (3 - 2 * lift);
 }
-static void crab_decor(double p) {
-    surprise(lid_height(p), p);
+static void crab_decor(int n, double p) {
+    if (n < DROP_FRAME)
+        return;
+    double t = ease((n - DROP_FRAME) / (double)(LAND_FRAME - DROP_FRAME));
+    double release = tau * DROP_FRAME / FRAMES;
+    int start = sleigh_x(DROP_FRAME);
+    int top = lround(water_y(113)) + lround(9 * sin(3 * release) + 2 * sin(9 * release)) + 20;
+    int x = lround(start + (W / 2 + 17 - start) * t + 9 * sin(tau * t));
+    int y = lround(top + (floor_y(242) - top) * t + 65 * ease((n - 840) / 60.));
+    surprise(x, y, lid_height(p), p);
 }
 static void claw_pose(int *x, int *y, double p) {
-    double grab = fmin(1, fmax(0, (-cos(p) - .34) * 6)), lift = lid_height(p);
+    double grab = fmin(1, fmax(0, (-cos(p) - .55) * 8)), lift = lid_height(p);
     *y = lround(*y * (1 - grab) + (floor_y(220) - 6 * lift) * grab);
     *x -= lround(4 * lift);
 }

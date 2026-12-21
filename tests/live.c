@@ -99,6 +99,21 @@ int main(void) {
     e.motion.xrel = 1;
     assert(!dismiss(&e, 1, 100) && dismiss(&e, 1, 400) && !dismiss(&e, 0, 400));
     setup();
+    for (int count = 0; count <= MAX_CREATURES; count++) {
+        Population pop = plan_population(W, H, CREATURES_EXACT, count);
+        assert(pop.total == count);
+        assert(pop.pair == 0 || pop.pair == 2);
+    }
+    for (int hour = 0; hour <= 24; hour++) {
+        dot(0, 0, 0x646464);
+        daylight(hour);
+        if (hour == 0 || hour == 24)
+            assert(screen[0] == 48 && screen[2] == 90);
+        if (hour == 12)
+            assert(screen[1] > screen[0]);
+        if (hour == 18)
+            assert(screen[0] > screen[2]);
+    }
     seed = 713;
     int changes = 0, color_only = 0, shoal_changes = 0, side_changes = 0, events = 0;
     int apex_frames = 0, apex_empty = 0, apex_recovered = 0;

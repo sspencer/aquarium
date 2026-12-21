@@ -1,6 +1,12 @@
 // Shared frame renderer for RGB24 export and SDL playback.
 #include "pixels.h"
 #include "shark.h"
+// Signed current and its integrated displacement over a scenery cycle.
+static double flow, drift_x;
+#include "residents.h"
+#ifdef LIVE
+#include "daylight.h"
+#endif
 #include "jelly.h"
 #include "flounder.h"
 #include "water.h"
@@ -9,6 +15,8 @@
 
 static void frame(int n) {
     double p = tau * n / FRAMES;
+    flow = sin(p);
+    drift_x = -14 * cos(p);
     int wh = water_h();
     int span = W > 50 ? W - 50 : W;
     int margin = W > 50 ? 25 : 0;
@@ -19,7 +27,7 @@ static void frame(int n) {
     memcpy(screen, backdrop, frame_bytes());
     background(event_time(n), p);
     for (int i = 0; i < motes; i++) {
-        int x = margin + (i * 137) % span + 4 * sin(3 * p + i);
+        int x = margin + (i * 137) % span + drift_x + 4 * sin(3 * p + i);
         int y = (i * 73 + wrap - n / 4) % wh;
         dot(x, y, i % 3 ? 0x66a5ba : 0xdbffff);
         if (i % 13 == 0) {
@@ -40,6 +48,9 @@ static void frame(int n) {
         dot(x - 1, y - r + 1, 0xb5ffea);
     }
     reef(n, p);
+#ifdef LIVE
+    local_light();
+#endif
 }
 #ifdef LIVE
 #include "live.h"

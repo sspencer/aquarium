@@ -3,7 +3,7 @@ static void kelp(int x, int y, int h, double p, int red) {
         int length = h - abs(k) * h / 5;
         for (int j = 0; j < length; j++) {
             double t = (double)j / length;
-            int u = x + (.21 * k + sin(6 * t + p + k) * .13) * j;
+            int u = x + (.095 * flow * t + .21 * k + sin(6 * t + p + k) * .13) * j;
             int r = 1 + (int)(sin(t * tau / 2) * 3);
             box(u - r - 1, y - j, 2 * r + 3, 1, INK);
             box(u - r, y - j, 2 * r, 1, red ? 0xaa2355 : 0x00605e);

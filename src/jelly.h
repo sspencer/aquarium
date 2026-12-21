@@ -11,6 +11,7 @@ static void jelly(int x, int y, double p, int variant) {
         {0x4a2016, 0xffaf85, 0xf07452, 0xeb6440, 0xffa77a, 0xffe9d6, 0xffb894}, // mandarin peach
         {0x24344c, 0xcce4ff, 0x8fb2d9, 0x7a9cc6, 0xc9e4ff, 0xf5fbff, 0xd6ecff}, // pearl opal
     };
+    x += lround(drift_x);
     const Color *c = pal[(unsigned)variant % (sizeof pal / sizeof *pal)];
     glow(x, y, 25, c[0]);
     for (int k = -2; k <= 2; k++)

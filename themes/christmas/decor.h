@@ -140,8 +140,7 @@ static void holiday_reef(double p) {
     }
 }
 // A jack-in-the-box star rises on a spring beneath the crab's claw.
-static void surprise(double lift, double p) {
-    int x = W / 2 + 17, y = floor_y(242);
+static void surprise(int x, int y, double lift, double p) {
     box(x - 13, y - 20, 27, 21, INK);
     box(x - 12, y - 19, 25, 19, 0xb21347);
     box(x - 11, y - 16, 19, 16, 0xf3274d);

@@ -4,7 +4,7 @@ static void pennywort(int x, int y, int height, double p) {
         int length = height - abs(k) * 13 + 4 * k;
         for (int j = 0; j < length; j++) {
             double t = (double)j / length;
-            int u = x + lround(t * (k * 13 + 6 * sin(p + t * 4 + k)));
+            int u = x + lround(t * (7 * flow * t + k * 13 + 6 * sin(p + t * 4 + k)));
             box(u - 1, y - j, 3, 1, 0x093535);
             dot(u, y - j, 0x80b749);
             if ((j + 3 * k) % 10 || j < 5)
@@ -25,7 +25,7 @@ static void milfoil(int x, int y, int height, double p) {
         int h = height - abs(k) * 11;
         for (int j = 0; j < h; j++) {
             double t = (double)j / h;
-            int u = x + lround(t * (11 * k + 7 * sin(p + 3 * t + k * .4)));
+            int u = x + lround(t * (7 * flow * t + 11 * k + 7 * sin(p + 3 * t + k * .4)));
             box(u - 1, y - j, 3, 1, 0x632244);
             dot(u, y - j, 0xfc915b);
             if (j % 4)
@@ -47,7 +47,7 @@ static void sword(int x, int y, int h, double p) {
         int length = h - abs(k) * h / 6;
         for (int j = 0; j < length; j++) {
             double t = (double)j / length;
-            int u = x + lround(t * (k * 10 + sin(p + k + 3 * t) * 4));
+            int u = x + lround(t * (7 * flow * t + k * 10 + sin(p + k + 3 * t) * 4));
             int r = lround(5 * pow(sin(t * 3.14159), .8));
             box(u - r - 1, y - j, 2 * r + 3, 1, 0x092939);
             box(u - r, y - j, r, 1, 0x088e79);

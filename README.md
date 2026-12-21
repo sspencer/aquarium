@@ -8,6 +8,8 @@ git clone https://github.com/sspencer/aquarium.git
 cd aquarium
 ```
 
+![Christmas aquarium with a fish-drawn sleigh dropping a wrapped gift toward the crab](docs/christmas.png)
+
 ## Build and test
 
 Install a C11 compiler, Make and Bash. Video and still exports also need
@@ -61,6 +63,13 @@ or moved to another monitor. Pass `--creatures +N`, `--creatures -N`, or
 `--creatures N` (or `-c`) directly to the live binary to adjust the population.
 Video and still exports remain fixed at 480×270 scaled to 1920×1080.
 
+Both modes use the local clock to shift from pale dawn through turquoise
+midday and amber dusk to moonlit blue. Stills and videos keep fixed lighting.
+The current reverses over 30 seconds, carrying jellyfish and particles with
+it. Watch for glowing plankton behind fish tails, schools splitting around
+a passing shark, a pair of seahorses spiraling up from the plants, and a
+hermit crab trading shells on the sand.
+
 The app requests idle inhibition while running. This can delay automatic
 locking, so quit before leaving the computer. The screensaver allows idle
 locking and exits on a keypress, mouse motion, click, wheel, touch or
@@ -70,10 +79,10 @@ filter startup events. The screensaver itself does not lock the computer.
 Both modes render at a target of 30 fps. Independent cruising speeds and
 changing turn distances let fish circle back or leave the tank. When a
 visitor clears the edge, a new species and palette can swim in. The
-school remains together. The crab and turtle have separate timing, and
-the shark or sleigh pauses for a random interval between visits. Scenery
-animations still cycle. Live simulation does not restart at the end of
-the 30-second export timeline.
+shark or sleigh pauses for a random interval between visits.
+In the Christmas tank, the crab waits for the sleigh's parcel to land
+before opening it. Scenery animations still cycle. Live simulation
+does not restart at the end of the 30-second export timeline.
 
 ### Automatic startup on Omarchy
 

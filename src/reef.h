@@ -107,6 +107,8 @@ static void swimmer(Route r, double p, Point pos, int id, int flee_dir) {
         dy = 0;
     }
     double beat = (k == 2 ? 78 : 44) * p + 2 * sin(6 * (r.laps * p + r.phase)) + r.phase;
+    // A stronger stroke against the current, with no phase jump at reversal.
+    beat += .52 * fmax(0, -dir * flow) * yaw * sin(beat);
     // Project body length and thickness separately. Keep the dorsal ridge
     // and stripes visible until the narrowest part of the turn.
     double thickness = k == 4 ? .26 : k == 2 ? .19 : .17;
@@ -152,6 +154,16 @@ static void swimmer(Route r, double p, Point pos, int id, int flee_dir) {
             draw_hat(x, y - height / 2 + trim, 1, brim, p);
         return;
     }
+    // Reconstruct successive sparks from stroke phase, including on random-access stills.
+    if (yaw > .55) {
+        for (int j = 0; j < 4; j++) {
+            double age = fmod(beat / tau + 100 + j * .25, 1);
+            int u = x - dir * (width / 2 + 1 + lround(age * 15)) + lround(age * flow * 4);
+            int v = y + lround((j % 2 ? 1 : -1) * (1 + age * (2 + j)));
+            glow(u, v, 3, (Color)lround(55 * (1 - age)) * 0x000103);
+            glow(u, v, 1, (Color)lround(80 * (1 - age)) * 0x010203);
+        }
+    }
     // Sample the sprite by column to keep the silhouette solid as it turns.
     for (int i = 0; i < width; i++) {
         int u = (2 * i + 1) * w / (2 * width);
@@ -176,15 +188,18 @@ static void swimmer(Route r, double p, Point pos, int id, int flee_dir) {
         draw_hat(x + dir * width / 6, y - height / 2 + 1, 1, brim, p);
 }
 
-static void crab(int x, int y, double p, double alert) {
-    crab_decor(p);
+static double alerts[FRAMES];
+static void crab(int n, double motion) {
+    double p = crab_phase(n, motion), alert = alerts[n];
+    int x = crab_x(p), y = floor_y(235);
+    crab_decor(event_time(n), p);
     for (int s = -1; s <= 1; s += 2) {
         for (int j = 0; j < 3; j++) {
-            int u = x + s * (6 + j * 3), v = y + 3 - j + lround(sin(37 * p + j + s));
+            int u = x + s * (6 + j * 3), v = y + 3 - j + lround(sin(37 * motion + j + s));
             box(u - 1, v, 3, 5, INK);
             box(u, v, 1, 4, 0xf64445);
         }
-        int u = x + s * 14, v = y - 5 + lround(2 * sin(8 * p + s) - 8 * alert);
+        int u = x + s * 14, v = y - 5 + lround(2 * sin(8 * motion + s) - 8 * alert);
         if (s > 0)
             claw_pose(&u, &v, p);
         for (int j = 0; j <= y - v; j++) {
@@ -359,7 +374,6 @@ static unsigned char fleeing[COUNT];
 enum { COUNT = SCHOOL + 3 + INDIVIDUALS, OFFSETS = INDIVIDUALS + 1 };
 static Swimmer paths[FRAMES][COUNT];
 #endif
-static double alerts[FRAMES];
 
 // Exports use zero offsets. Live mode updates the schools and each soloist independently.
 static double offsets[OFFSETS];
@@ -412,10 +426,11 @@ static void initial_paths(int n) {
     Swimmer *list = paths[n];
     int count = 0;
     Point bottom_fish = position(routes[3], p);
+    Point crab_pos = {crab_x(crab_phase(n, p)), floor_y(221)};
 #ifdef LIVE
-    double alert = pop.crab ? encounter(bottom_fish, (Point){crab_x(p + crab_offset), floor_y(221)}, 72) : 0;
+    double alert = pop.crab ? encounter(bottom_fish, crab_pos, 72) : 0;
 #else
-    double alert = encounter(bottom_fish, (Point){crab_x(p + crab_offset), floor_y(221)}, 72);
+    double alert = encounter(bottom_fish, crab_pos, 72);
 #endif
     bottom_fish.y -= 14 * alert;
     for (int i = 0; i < SCHOOL; i++) {
@@ -532,9 +547,32 @@ static void initial_paths(int n) {
 #endif
         list[count++] = (Swimmer){r, i == 3 ? bottom_fish : position(r, p), depth, i, 0};
     }
-    for (int i = 0; i < count; i++)
-        if (list[i].route.type < TURTLE)
-            list[i].pos = adjust_path(list[i].pos, event_time(n), list[i].route.type);
+    Shark shark = patrol(event_time(n));
+    double visible = ease((fmin(shark.x, W - shark.x) + 115) / 62);
+    for (int i = 0; i < count; i++) {
+        if (list[i].route.type >= TURTLE || !shark.d)
+            continue;
+        Point *pos = &list[i].pos;
+        if (list[i].route.type == 2) {
+            // Keep each row on its chosen side until the tail has cleared it.
+            int row = (list[i].id % SCHOOL) / 3;
+            int side = row == 1 ? (i % 2 ? -1 : 1) : (row ? 1 : -1);
+            double along = (pos->x - shark.x) * shark.d;
+            double weight = visible * ease((155 - along) / 82) * ease((along + 170) / 85);
+            double gap = 43 + 5 * (i % 3);
+            double dy = pos->y - shark.y;
+            weight *= ease((105 - fabs(dy)) / 48);
+            pos->y += side * weight * fmax(0, gap - side * dy);
+            // Delay the trailing column along its heading. As the shark clears,
+            // the shrinking delay accelerates those fish back into formation.
+            double heading = cos(heading_phase(list[i].route, p));
+            double trailing = fmax(0, (1 - i % 3) * heading);
+            pos->x -= 15 * heading * trailing * weight;
+        } else {
+            Point nose = {shark.x + 60 * shark.d, shark.y};
+            pos->y += encounter(*pos, nose, 125) * 19 * tanh((pos->y - water_y(158)) / 12);
+        }
+    }
     alerts[n] = alert;
 }
 
@@ -907,11 +945,12 @@ static void reef(int n, double p) {
     for (int i = 0; i < COUNT; i++)
         if (active_slot[i])
             list[count++] = paths[n][i];
-    int show_crab = current_population().crab != 0;
+    Population residents = current_population();
+    int show_crab = residents.crab, show_pair = residents.pair, show_hermit = residents.hermit;
 #else
     memcpy(list, paths[n], sizeof list);
     count = COUNT;
-    int show_crab = 1;
+    int show_crab = 1, show_pair = 1, show_hermit = 1;
 #endif
     sort_swimmers(list, count);
     int piers_done = 0, garden_done = 0, fg_done = 0;
@@ -931,7 +970,7 @@ static void reef(int n, double p) {
             sprite_haze = 0;
             garden(p);
             if (show_crab)
-                crab(crab_x(p + crab_offset), floor_y(235), p + crab_offset, alerts[n]);
+                crab(n, p);
             draw_flounder(n);
             garden_done = 1;
         }
@@ -945,7 +984,7 @@ static void reef(int n, double p) {
                 sprite_haze = 0;
                 garden(p);
                 if (show_crab)
-                    crab(crab_x(p + crab_offset), floor_y(235), p + crab_offset, alerts[n]);
+                    crab(n, p);
                 draw_flounder(n);
                 garden_done = 1;
             }
@@ -961,11 +1000,15 @@ static void reef(int n, double p) {
     if (!garden_done) {
         garden(p);
         if (show_crab)
-            crab(crab_x(p + crab_offset), floor_y(235), p + crab_offset, alerts[n]);
+            crab(n, p);
         draw_flounder(n);
     }
     if (!fg_done)
         foreground(n, p);
+    if (show_pair)
+        seahorses(p);
+    if (show_hermit)
+        hermit(p);
 #ifdef LIVE
     if (apex_shark.d) {
         sprite_haze = 0;

@@ -61,6 +61,13 @@ int main(void) {
     }
 #ifdef CHECK_PIERS
     check_piers();
+    memset(screen, 0, frame_bytes());
+    crab_decor(DROP_FRAME - 1, crab_phase(DROP_FRAME - 1, 0));
+    assert(memcmp(screen, screen + 3, frame_bytes() - 3) == 0);
+    crab_decor(LAND_FRAME, crab_phase(LAND_FRAME, 0));
+    assert(*px(screen, W / 2 + 17, floor_y(235)) == 0xff);
+    assert(lid_height(crab_phase(LAND_FRAME, 0)) == 0);
+    assert(lid_height(crab_phase(680, 0)) == 1);
 #endif
     static const int sizes[][2] = {{688, 288}, {960, 270}, {960, 240}, {480, 300}, {270, 480}};
     for (size_t i = 0; i < sizeof sizes / sizeof *sizes; i++)

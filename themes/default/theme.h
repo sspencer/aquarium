@@ -55,6 +55,10 @@ static void foreground(int n, double p) {
 }
 static void overlay_piers(void) {
 }
+static double crab_phase(int n, double p) {
+    (void)n;
+    return p + crab_offset;
+}
 static double crab_x(double p) {
     return (205 + 49 * sin(p + .4) + 6 * sin(5 * p)) * W / REF_W;
 }
@@ -76,16 +80,9 @@ static void claw_pose(int *x, int *y, double p) {
     (void)y;
     (void)p;
 }
-static void crab_decor(double p) {
+static void crab_decor(int n, double p) {
+    (void)n;
     (void)p;
-}
-static Point adjust_path(Point pos, int n, int type) {
-    Shark shark = patrol(n);
-    if (shark.d) {
-        Point nose = {shark.x + 60 * shark.d, shark.y};
-        pos.y += encounter(pos, nose, 125) * (type == 2 ? 35 : 19) * tanh((pos.y - water_y(158)) / 12);
-    }
-    return pos;
 }
 
 static void garden(double p) {

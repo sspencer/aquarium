@@ -22,7 +22,8 @@ static void tow_fish(int x, int y, int k, double beat) {
     dot(x + 4, y - 2, 0xfff9df);
     box(x - 2, y - 5, 4, 1, 0xffe78a);
 }
-static void delivery(int x, int y, double p) {
+enum { DROP_FRAME = 445, LAND_FRAME = 550 };
+static void delivery(int x, int y, double p, int loaded) {
     int lead = x + 176, level = y + lround(3 * sin(5 * p - 2));
     for (int s = -1; s <= 1; s += 2) {
         int u = x + 23, v = y - 1;
@@ -51,7 +52,8 @@ static void delivery(int x, int y, double p) {
         box(nose, level - 2, 2, 2, 0xffc7a6);
     // Parcels, sweeping red body, gold trim and curled runners.
     gift(x - 14, y, 13, 0x1ea46c, 0xffef97);
-    gift(x - 2, y, 19, 0x9746bd, 0xffbd33);
+    if (loaded)
+        gift(x - 2, y, 19, 0xf3274d, 0xffcd32);
     gift(x + 10, y, 12, 0x159597, 0xfff3c8);
     for (int i = -25; i <= 25; i++) {
         int top = y - 2 -
@@ -98,13 +100,21 @@ static void santa_shark(int x, int y, double p) {
                 submerged(pixel, .26);
         }
 }
-static void sleigh_pass(int n, double p) {
+static int sleigh_x(int n) {
     double speed = 1.26 * (W + 370) / 850.0;
-    int x = -185 + (int)lround((n - 155) * speed);
-    int shark_x = x - 135;
+    return -185 + (int)lround((n - 155) * speed);
+}
+static Shark patrol(int n) {
+    double p = tau * n / FRAMES;
+    int shark_x = sleigh_x(n) - 135;
     int shark_y =
         (int)lround(water_y(122)) + (int)lround(9 * sin(3 * p - .65) + 2 * sin(9 * p - .65));
-    santa_shark(shark_x, shark_y, p);
+    return (Shark){shark_x, shark_y, 1};
+}
+static void sleigh_pass(int n, double p) {
+    Shark s = patrol(n);
+    santa_shark(s.x, s.y, p);
+    int x = sleigh_x(n);
     if (x < -201 || x > W + 32)
         return;
     int y = (int)lround(water_y(113)) + (int)lround(9 * sin(3 * p) + 2 * sin(9 * p));
@@ -115,7 +125,7 @@ static void sleigh_pass(int n, double p) {
         return;
     for (int j = top; j < bot; j++)
         memcpy(before[j - (y - 28)], px(screen, left, j), 3 * (right - left));
-    delivery(x, y, p);
+    delivery(x, y, p, n < DROP_FRAME);
     for (int j = top; j < bot; j++)
         for (int i = left; i < right; i++) {
             unsigned char *pixel = px(screen, i, j), *old = before[j - (y - 28)][i - left];
