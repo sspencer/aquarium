@@ -69,9 +69,27 @@ static void check_creatures_cli(void) {
     assert(huge.total == MAX_CREATURES);
 }
 
+static void check_live_sprites(void) {
+    static const struct {
+        const char **rows;
+        int w, h;
+    } extra[] = {
+        {butterfly, 18, 14}, {wrasse, 26, 9}, {idol, 21, 18}, {anthias, 24, 12}, {trigger, 22, 14},
+    };
+    for (size_t k = 0; k < sizeof extra / sizeof *extra; k++) {
+        int rows = 0;
+        while (extra[k].rows[rows]) {
+            assert(strlen(extra[k].rows[rows]) <= (size_t)extra[k].w);
+            rows++;
+        }
+        assert(rows == extra[k].h);
+    }
+}
+
 int main(void) {
     check_canvas_sizes();
     check_creatures_cli();
+    check_live_sprites();
     SDL_Event e = {.type = SDL_EVENT_KEY_DOWN};
     e.key.key = SDLK_A;
     assert(dismiss(&e, 1, 0) && !dismiss(&e, 0, 0));
@@ -82,28 +100,83 @@ int main(void) {
     assert(!dismiss(&e, 1, 100) && dismiss(&e, 1, 400) && !dismiss(&e, 0, 400));
     setup();
     seed = 713;
-    int changes = 0, events = 0;
+    int changes = 0, color_only = 0, shoal_changes = 0, side_changes = 0, events = 0;
+    int apex_frames = 0, apex_empty = 0, apex_recovered = 0;
+    int flounder_peeks = 0, flounder_glances = 0;
+    int min_active = COUNT, max_active = 0;
     for (int tick = 0; tick < 18000; tick++) {
         int n = tick % FRAMES;
         Visitor old[INDIVIDUALS];
+        Shoal old_shoals[2];
+        SideState old_sides[MAX_SIDES];
+        Flounder old_flounder = flounder;
         memcpy(old, visitors, sizeof old);
+        memcpy(old_shoals, shoals, sizeof old_shoals);
+        memcpy(old_sides, sides, sizeof old_sides);
         live_paths(n);
+        if (tick) {
+            if (old_flounder.state == 0 && flounder.state == 1)
+                flounder_peeks++;
+            if (flounder.state == 2 &&
+                (flounder.look_x != old_flounder.look_x || flounder.look_y != old_flounder.look_y))
+                flounder_glances++;
+            if (apex_shark.d)
+                assert(flounder.lift == 0.0);
+        }
         if (event_frame == 1)
             events++;
+        int active = 0;
+        for (int i = 0; i < COUNT; i++)
+            active += active_slot[i] != 0;
+        if (apex_shark.d) {
+            apex_frames++;
+            if (active == 0)
+                apex_empty = 1;
+        } else if (apex_empty && apex_state == APEX_IDLE && active >= 5) {
+            apex_recovered = 1;
+        }
+        if (apex_state == APEX_IDLE) {
+            if (active < min_active)
+                min_active = active;
+            if (active > max_active)
+                max_active = active;
+        }
         int ind = current_population().solo;
         for (int i = 0; i < ind; i++) {
             Swimmer item = paths[n][LIVE_IND_BASE + i];
             assert(isfinite(item.pos.x) && isfinite(item.pos.y));
-            if (tick && visitors[i].species != old[i].species) {
+            if (tick && (visitors[i].species != old[i].species || visitors[i].color != old[i].color)) {
                 assert(visitors[i].color != old[i].color);
-                assert(item.pos.x < -36 || item.pos.x > W+36);
-                changes++;
+                assert(item.pos.x < -36 || item.pos.x > W + 36);
+                if (visitors[i].species != old[i].species)
+                    changes++;
+                else
+                    color_only++;
+            }
+        }
+        if (tick) {
+            for (int s = 0; s < 2; s++) {
+                if (shoals[s].color != old_shoals[s].color) {
+                    assert(shoals[s].color != shoals[1 - s].color);
+                    shoal_changes++;
+                }
+            }
+            int nsides = current_population().sides;
+            for (int k = 0; k < nsides; k++) {
+                if (sides[k].color != old_sides[k].color) {
+                    assert(sides[k].state == 3 && sides[k].lift > 0.99);
+                    side_changes++;
+                }
             }
         }
         if (tick % 37 == 0)
             frame(n);
     }
     assert(events > 2 && events < 15 && changes > 50);
+    assert(color_only > 5 && shoal_changes > 2 && side_changes > 2);
+    assert(max_active - min_active >= 6);
+    assert(apex_frames > 120 && apex_empty && apex_recovered);
+    assert(flounder_peeks >= 5 && flounder_glances >= 15);
 
     // Simulate live resizing across ultrawide, wide-short, and portrait screens,
     // including creature count bumps and subtractions.
@@ -131,7 +204,8 @@ int main(void) {
             for (int i = 0; i < ind; i++) {
                 Swimmer item = paths[n][LIVE_IND_BASE + i];
                 assert(isfinite(item.pos.x) && isfinite(item.pos.y));
-                if (old[i].inner_ratio && visitors[i].species != old[i].species) {
+                if (old[i].inner_ratio &&
+                    (visitors[i].species != old[i].species || visitors[i].color != old[i].color)) {
                     assert(item.pos.x < -36 || item.pos.x > W + 36);
                     wide_changes++;
                 }
@@ -144,5 +218,7 @@ int main(void) {
     creature_mode = CREATURES_AUTO;
     creature_arg = 0;
     free_canvas();
-    printf("10 simulated minutes, %d arrivals, %d events (+ 4 live resize modes)\n", changes, events);
+    printf("10 simulated minutes: %d species + %d recolor arrivals, %d shoal + %d side swaps, "
+           "active %d..%d, %d events (+ 4 live resize modes)\n",
+           changes, color_only, shoal_changes, side_changes, min_active, max_active, events);
 }

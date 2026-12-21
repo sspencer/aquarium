@@ -75,9 +75,36 @@ static void delivery(int x, int y, double p) {
     box(x, y, 1, 9, 0xffef99);
     oval(x, y + 4, 2, 2, 0xffcf32);
 }
+static void santa_shark(int x, int y, double p) {
+    if (x < -100 || x > W + 115)
+        return;
+    draw_shark((Shark){x, y, 1}, p);
+    // Perched on the shark's forehead behind the eye, masked behind the pillars.
+    int hx = x + 44, hy = y - 14;
+    unsigned char before[32][40][3];
+    int left = hx - 20 < 0 ? 0 : hx - 20, right = hx + 20 > W ? W : hx + 20;
+    int top = hy - 22 < 0 ? 0 : hy - 22, bot = hy + 10 > H ? H : hy + 10;
+    if (left >= right || top >= bot)
+        return;
+    for (int j = top; j < bot; j++)
+        memcpy(before[j - (hy - 22)], px(screen, left, j), 3 * (right - left));
+    santa(hx, hy, 1, 11, p);
+    for (int j = top; j < bot; j++)
+        for (int i = left; i < right; i++) {
+            unsigned char *pixel = px(screen, i, j), *old = before[j - (hy - 22)][i - left];
+            if (!*mask_px(opening, i, j))
+                memcpy(pixel, old, 3);
+            else if (memcmp(pixel, old, 3))
+                submerged(pixel, .26);
+        }
+}
 static void sleigh_pass(int n, double p) {
-    double speed = 1.26 * (W + 217) / 697.0;
-    int x = -185 + (int)lround((n - 171) * speed);
+    double speed = 1.26 * (W + 370) / 850.0;
+    int x = -185 + (int)lround((n - 155) * speed);
+    int shark_x = x - 135;
+    int shark_y =
+        (int)lround(water_y(122)) + (int)lround(9 * sin(3 * p - .65) + 2 * sin(9 * p - .65));
+    santa_shark(shark_x, shark_y, p);
     if (x < -201 || x > W + 32)
         return;
     int y = (int)lround(water_y(113)) + (int)lround(9 * sin(3 * p) + 2 * sin(9 * p));

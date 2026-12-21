@@ -1,5 +1,8 @@
 // Shared frame renderer for RGB24 export and SDL playback.
 #include "pixels.h"
+#include "shark.h"
+#include "jelly.h"
+#include "flounder.h"
 #include "water.h"
 #include "plants.h"
 #include "reef.h"
@@ -37,8 +40,6 @@ static void frame(int n) {
         dot(x - 1, y - r + 1, 0xb5ffea);
     }
     reef(n, p);
-    garden(p);
-    foreground(n, p);
 }
 #ifdef LIVE
 #include "live.h"

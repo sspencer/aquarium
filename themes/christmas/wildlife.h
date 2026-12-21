@@ -1,57 +1,78 @@
 // A spotted porcupinefish with fluttering fins.
-static void porcupine(int x, int y, double p) {
+static void porcupine(int x, int y, double p, int variant) {
+    static const Color pal[][8] = {
+        // spine,    body,     back,     belly,    fin_dark, fin_lit,  cheek,    spot
+        {0xffbc45, 0xff9623, 0xffd647, 0xfff4cf, 0xc45628, 0xffef92, 0xff6455, 0xba6331}, // golden amber
+        {0xff94b2, 0xeb527c, 0xff9cb8, 0xffeef4, 0x9e2853, 0xffd6e3, 0xffb347, 0xb0305c}, // coral rose
+        {0x7de8b2, 0x26b584, 0x7ef2be, 0xe8fff5, 0x137059, 0xc4ffea, 0xff8c6b, 0x168065}, // seafoam jade
+        {0x8ec5ff, 0x3b86eb, 0x8cd0ff, 0xedf7ff, 0x1f4fa3, 0xd4efff, 0xff85a1, 0x245cb5}, // glacier blue
+        {0xcda0ff, 0x8e56e3, 0xd4a8ff, 0xf7efff, 0x55299c, 0xebd9ff, 0xff87b8, 0x6234ad}, // plum violet
+        {0xffb070, 0xf06535, 0xffaa6e, 0xfff2e0, 0xa8331e, 0xffdfb8, 0xff425c, 0xb84324}, // spiced tangerine
+    };
+    const Color *c = pal[(unsigned)variant % (sizeof pal / sizeof *pal)];
     int r = 9 + lround(sin(5 * p));
     for (int i = 0; i < 12; i++) {
         double a = i * tau / 12;
         for (int j = r; j <= r + 3; j++)
-            box(x + lround(j * cos(a)), y + lround(j * sin(a)), 2, 2, 0xffbc45);
+            box(x + lround(j * cos(a)), y + lround(j * sin(a)), 2, 2, c[0]);
     }
     oval(x, y, r + 1, r + 1, INK);
-    oval(x, y, r, r, 0xff9623);
-    oval(x, y - 2, r - 1, r - 3, 0xffd647);
-    oval(x, y + 4, r - 2, r - 5, 0xfff4cf);
+    oval(x, y, r, r, c[1]);
+    oval(x, y - 2, r - 1, r - 3, c[2]);
+    oval(x, y + 4, r - 2, r - 5, c[3]);
     for (int s = -1; s <= 1; s += 2) {
         int u = x + s * 4, v = y + lround(2 * sin(36 * p));
-        oval(x + s * r, v, 4, 2, 0xc45628);
-        oval(x + s * r, v - 1, 3, 1, 0xffef92);
+        oval(x + s * r, v, 4, 2, c[4]);
+        oval(x + s * r, v - 1, 3, 1, c[5]);
         oval(u, y - 1, 2, 3, INK);
         dot(u, y - 2, 0xffffff);
-        box(x + s * 6, y + 2, 2, 1, 0xff6455);
-        box(x + s * 2, y - 6, 2, 2, 0xba6331);
+        box(x + s * 6, y + 2, 2, 1, c[6]);
+        box(x + s * 2, y - 6, 2, 2, c[7]);
     }
-    oval(x, y + 3, 2, 2, 0xf17242);
+    oval(x, y + 3, 2, 2, c[1]);
     dot(x, y + 3, INK);
 }
 
 // Peppermint cleaner shrimp. The abdomen curls as the swimmerets paddle.
-static void shrimp(int x, int y, double p) {
+static void shrimp(int x, int y, double p, int variant) {
+    static const Color pal[][6] = {
+        // antenna,  legs,     tail,     stripe_w, stripe_r, rostrum
+        {0xffedd2, 0xff9a79, 0xff4259, 0xfff4d5, 0xf0364b, 0xffad8b}, // peppermint red
+        {0xffeef7, 0xffa6cf, 0xf24998, 0xfff7fb, 0xe03a86, 0xffb8db}, // candy pink
+        {0xe0fff7, 0x7ef2d4, 0x1bc496, 0xf0fffb, 0x16ad84, 0x99fae0}, // mint stripe
+        {0xfff6db, 0xffc76e, 0xf58420, 0xfffbe8, 0xe67217, 0xffd185}, // tangerine gold
+        {0xe6f3ff, 0x8cc8ff, 0x3b86f2, 0xf2f8ff, 0x2f72d9, 0xa8d4ff}, // frost cobalt
+        {0xf3e8ff, 0xc799ff, 0x9a4ff0, 0xfaf5ff, 0x843cd9, 0xd4b0ff}, // sugarplum
+    };
+    const Color *c = pal[(unsigned)variant % (sizeof pal / sizeof *pal)];
     for (int s = 0; s < 2; s++)
         for (int j = 0; j < 17; j++)
-            dot(x - 7 - j, y - 3 - lround(j * (.32 + .38 * s) + 2 * sin(7*p + j*.2)),
-                0xffedd2);
+            dot(x - 7 - j, y - 3 - lround(j * (.32 + .38 * s) + 2 * sin(7 * p + j * .2)), c[0]);
     for (int i = 0; i < 5; i++)
         for (int j = 0; j < 8; j++)
-            dot(x - 6 + i * 3 + lround(j * .45 * sin(24*p + i)), y + j, 0xff9a79);
+            dot(x - 6 + i * 3 + lround(j * .45 * sin(24 * p + i)), y + j, c[1]);
     int v = y + lround(3 * sin(9 * p));
     oval(x + 13, v + 6, 4, 3, INK);
-    oval(x + 13, v + 6, 3, 2, 0xff4259);
+    oval(x + 13, v + 6, 3, 2, c[2]);
     for (int j = 5; j >= 0; j--) {
-        int u = x - 4 + j * 3, b = y - 3 + j*j/5 + (v-y)*j/5;
+        int u = x - 4 + j * 3, b = y - 3 + j * j / 5 + (v - y) * j / 5;
         oval(u, b, 4, 4, INK);
-        oval(u, b, 3, 3, j % 2 ? 0xfff4d5 : 0xf0364b);
+        oval(u, b, 3, 3, j % 2 ? c[3] : c[4]);
     }
     oval(x - 7, y - 2, 7, 6, INK);
-    oval(x - 7, y - 2, 6, 5, 0xff4653);
-    box(x - 15, y, 7, 2, 0xffad8b);
+    oval(x - 7, y - 2, 6, 5, c[2]);
+    box(x - 15, y, 7, 2, c[5]);
     oval(x - 9, y - 4, 3, 3, INK);
     dot(x - 10, y - 5, 0xffffff);
 }
 
-static void side_swimmer(int x, int y, double p, int right) {
-    if (right)
-        shrimp(x, y, p);
+static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
+    if (kind == 2)
+        jelly(x, y, (right ? 15 : 17) * p, variant);
+    else if (kind == 1)
+        shrimp(x, y, p, variant);
     else
-        porcupine(x, y, p);
+        porcupine(x, y, p, variant);
 }
 
 // Curled fronds with amber tips and alternating leaflets.

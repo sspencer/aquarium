@@ -65,6 +65,12 @@ static void draw_hat(int x, int y, int d, int r, double p) {
     (void)r;
     (void)p;
 }
+#ifdef LIVE
+static void draw_shark_hat(Shark s, double p) {
+    (void)s;
+    (void)p;
+}
+#endif
 static void claw_pose(int *x, int *y, double p) {
     (void)x;
     (void)y;
@@ -116,25 +122,16 @@ static void garden(double p) {
     }
 }
 
-static void jelly(int x, int y, double p) {
-    glow(x, y, 25, 0x371355);
-    for (int k = -2; k <= 2; k++)
-        for (int j = 0; j < 15 + 3 * sin(p + k); j++) {
-            int u = x + 3 * k + 2 * sin(p + j * .37 + k);
-            box(u - 1, y + j, 3, 2, INK);
-            dot(u, y + j, k % 2 ? 0xf77dff : 0xa66cfa);
-        }
-    int w = 11 + round(sin(p));
-    oval(x, y - 3, w, 9, INK);
-    oval(x, y - 3, w - 2, 7, 0x9551db);
-    oval(x, y - 5, w - 4, 5, 0xff88ed);
-    box(x - 4, y - 9, 4, 2, 0xffdeff);
-    box(x - w, y, 2 * w + 1, 4, INK);
-    box(x - w + 1, y + 1, 2 * w - 1, 2, 0xff9ffd);
-    for (int i = -1; i <= 1; i += 2)
-        box(x + i * 4, y - 5, 2, 4, INK);
+static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
+    (void)kind;
+    jelly(x, y, (right ? 15 : 17) * p, variant);
 }
 
-static void side_swimmer(int x, int y, double p, int right) {
-    jelly(x, y, (right ? 15 : 17) * p);
+static void draw_flounder(int n) {
+    int slot = flounder.spot % 3;
+    int x = slot == 0 ? (int)lround(W * 0.56)
+            : slot == 1 ? (int)lround(W * 0.37)
+                        : (int)lround(W * 0.67);
+    int y = slot == 0 ? floor_y(248) : slot == 1 ? floor_y(250) : floor_y(251);
+    render_flounder(n, x, y, 0x262240, 0x4c476b, 0x827ea3);
 }

@@ -37,6 +37,11 @@ static Point adjust_path(Point pos, int n, int type) {
 static void draw_hat(int x, int y, int d, int r, double p) {
     santa(x, y, d, r, p);
 }
+#ifdef LIVE
+static void draw_shark_hat(Shark s, double p) {
+    santa(s.x + s.d * 44, s.y - 14, s.d, 11, p);
+}
+#endif
 static double lid_height(double p) {
     double lift = fmin(1, fmax(0, (-cos(p) - .55) * 3.8));
     return lift * lift * (3 - 2 * lift);
@@ -48,4 +53,20 @@ static void claw_pose(int *x, int *y, double p) {
     double grab = fmin(1, fmax(0, (-cos(p) - .34) * 6)), lift = lid_height(p);
     *y = lround(*y * (1 - grab) + (floor_y(220) - 6 * lift) * grab);
     *x -= lround(4 * lift);
+}
+
+static void draw_flounder(int n) {
+    int slot = flounder.spot % 3;
+    int x, y;
+    if (slot == 0) {
+        x = W / 2 + (W < 340 ? 44 : 58);
+        y = floor_y(248);
+    } else if (slot == 1) {
+        x = W / 2 - (W < 340 ? 52 : 94);
+        y = floor_y(249);
+    } else {
+        x = W / 2 + (W < 340 ? 34 : 96);
+        y = floor_y(256);
+    }
+    render_flounder(n, x, y, 0x5c6e62, 0xa2b384, 0xebe0a4);
 }
