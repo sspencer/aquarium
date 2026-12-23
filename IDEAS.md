@@ -5,7 +5,7 @@ Pick an idea by number, like “Let's build #8.” Keep existing numbers stable 
 ## New residents
 
 1. [x] **Hermit crab** — Let a tiny crab inspect empty shells, try one on, then walk away wearing it. Leave its old shell behind.
-2. [x] **Seahorse pair** — Anchor two seahorses to neighboring fronds by their tails. Occasionally let them rise together in a slow spiral.
+2. [x] **Seahorse pair** — Braid two seahorses together by their tails. Let them dance above their fronds and occasionally waltz across the tank with their babies.
 3. [ ] **Garden eels** — Scatter a colony across a sandy patch. Have them duck underground in a ripple as a large fish passes overhead.
 4. [ ] **Mimic octopus** — Let an octopus match the colors of a rock, then give itself away with a blink or an uncurling arm.
 5. [ ] **Glass snail** — Send a snail slowly across the foreground, leaving a clean winding trail through a thin film of algae.
@@ -14,7 +14,7 @@ Pick an idea by number, like “Let's build #8.” Keep existing numbers stable 
 
 6. [x] **School under pressure** — Have the school split around the shark's silhouette and regroup behind it, with the stragglers hurrying to catch up.
 7. [ ] **Cleaning station** — Give a cleaner shrimp a perch where larger fish pause, tilt sideways and spread their fins for a cleaning.
-8. [ ] **Feeding time** — Drop a few flakes at irregular intervals. Let surface fish race for them while bottom dwellers pick up whatever sinks.
+8. [x] **Feeding time** — Drop a few flakes at irregular intervals. Let surface fish race for them while bottom dwellers pick up whatever sinks.
 9. [ ] **Turtle breath** — Have the turtle angle upward, break the surface for a breath and glide back down trailing tiny bubbles.
 10. [ ] **Bedtime routines** — Let some fish settle beneath ledges as the tank darkens while nocturnal residents venture out.
 
@@ -30,7 +30,7 @@ Pick an idea by number, like “Let's build #8.” Keep existing numbers stable 
 
 16. [ ] **Sunken Vault coin hunt** — Let a coin tumble out of the chest. Have the crab chase it across the sand and tuck it under a rock.
 17. [x] **Christmas delivery** — Drop a wrapped parcel from the passing sleigh and let it drift down to the gift-opening crab.
-18. [ ] **Whale overhead** — Slowly dim the reef as a huge shadow crosses the surface. Reveal the forked tail just before the light returns.
+18. [ ] **Whale overhead** — Slowly dim the reef as a huge shadow crosses the surface. Reveal the forked tail just before the light returns. (A whale and calf already sing past in the distance.)
 19. [ ] **Hatching day** — Put a clutch of eggs beneath a leaf. Over several minutes, let tiny fry emerge one by one and gather in the plants.
 20. [ ] **Message in a bottle** — Float a corked bottle past the glass with a tiny pixel drawing inside. Vary the drawing between visits.
 

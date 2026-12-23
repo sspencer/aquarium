@@ -59,78 +59,183 @@ static void sand_shadow(int x, int y, int w, int h, double strength) {
                 submerged(px(screen, x + i, y + j), a * a * strength);
         }
 }
+// Lit windows and tiny bulbs, collected while painting so they can twinkle.
+static struct {
+    int x, y;
+    Color c;
+} glints[420];
+static int glint_count;
+static void glint(int x, int y, Color c) {
+    if (glint_count < 420 && (unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H) {
+        glints[glint_count].x = x;
+        glints[glint_count].y = y;
+        glints[glint_count++].c = c;
+    }
+}
+static Color far_off(Color c, double haze) {
+    return mix(c, 0x1f6796, haze);
+}
+static double hill_y(double x, int near) {
+    double u = x * REF_W / W;
+    return near ? floor_y(203) + 7 * sin(u * .021 + 1) + 4 * sin(u * .053)
+                : floor_y(176) + 13 * sin(u * .015 + 2.4) + 6 * sin(u * .041 + 1);
+}
+static void snowy_pine(int x, int y, int h, double haze) {
+    static const Color bulbs[] = {0xff4a5e, 0xffd84a, 0x5af0a0, 0x6ad0ff};
+    int tier = h / 4 > 4 ? h / 4 : 4;
+    box(x - 1, y - 3, 3, 4, far_off(0x5a3a34, haze));
+    for (int j = 0; j < h; j++) {
+        int w = j * 2 / 5 + (j % tier >= 2), v = y - 3 - h + j;
+        box(x - w, v, 2 * w + 1, 1, far_off(j % 2 ? 0x0f5a4a : 0x0b4a42, haze));
+        box(x - w, v, w / 2 + 1, 1, far_off(j % tier == 0 || j < 3 ? 0xf4fbff : 0x9fd0e0, haze));
+        if (j % 5 == 4)
+            glint(x - w + 1 + pick(2 * w), v, bulbs[pick(4)]);
+    }
+    glint(x, y - 4 - h, 0xffe88a);
+}
+// Gingerbread walls, icing roofs, somebody home.
+static void cottage(int x, int y, int w, int h, int kind) {
+    static const Color walls[] = {0xa8653f, 0x8f4f45, 0xb87a4a, 0x7a4a5a};
+    double haze = .26;
+    Color wall = far_off(walls[kind % 4], haze), edge = far_off(0x4a2a38, haze), snow = far_off(0xf6fbff, .08);
+    box(x - w / 2 - 1, y - h, w + 2, h + 1, edge);
+    box(x - w / 2, y - h, w, h, wall);
+    box(x - w / 2, y - h, 2, h, far_off(0xe0a070, haze));
+    if (kind == 3) {
+        // A little church steeple.
+        box(x - 6, y - h - 22, 13, 24, edge);
+        box(x - 5, y - h - 21, 11, 23, wall);
+        for (int j = 0; j < 20; j++)
+            box(x - j * 7 / 20, y - h - 41 + j, j * 14 / 20 + 1, 1, snow);
+        box(x, y - h - 47, 1, 7, far_off(0xffd84a, .1));
+        box(x - 2, y - h - 45, 5, 1, far_off(0xffd84a, .1));
+        glint(x - 1, y - h - 14, 0xffd070);
+        glint(x + 1, y - h - 12, 0xffd070);
+    }
+    int roof = w / 2 + 5;
+    for (int j = 0; j < roof * 3 / 4; j++) {
+        int half = roof - j * 4 / 3;
+        box(x - half, y - h - j, 2 * half + 1, 1, j < 2 ? far_off(0xc8e4f4, .1) : snow);
+    }
+    for (int i = -roof; i <= roof; i += 3)
+        box(x + i, y - h, 2, 1 + (i * i) % 4, snow);
+    if (kind != 3) {
+        box(x + w / 4, y - h - roof * 3 / 4 - 3, 5, 9, edge);
+        box(x + w / 4 - 1, y - h - roof * 3 / 4 - 5, 7, 3, snow);
+    }
+    box(x - 3, y - 10, 7, 11, edge);
+    box(x - 2, y - 9, 5, 10, far_off(kind % 2 ? 0x2c8a5a : 0xc8324a, haze));
+    for (int s = -1; s <= 1; s += 2) {
+        int u = x + s * (w / 4 + 2);
+        box(u - 3, y - h + 3, 7, 7, edge);
+        for (int j = 0; j < 5; j++)
+            for (int i = 0; i < 5; i++)
+                if (i != 2 && j != 2)
+                    glint(u - 2 + i, y - h + 4 + j, 0xffc860);
+    }
+    // Gumdrops along the eaves.
+    static const Color gum[] = {0xff5a70, 0x62e08a, 0xffd84a, 0xc07af0};
+    for (int i = -w / 2 + 2; i < w / 2; i += 5)
+        box(x + i, y - h + 1, 2, 2, far_off(gum[(i + 40) % 4], .1));
+}
 static void scenery(void) {
     ensure_canvas();
-    double sy_light = (double)REF_H / H;
-    double sx_light = (double)REF_W / W;
-    double center_light = 215. * W / REF_W;
-    for (int y = 0; y < H; y++)
-        for (int x = 0; x < W; x++) {
-            double light = exp(-y * .013 * sy_light) * (.72 + .28 * cos((x - center_light) * .013 * sx_light));
-            int r = 2 + 16 * light, g = 17 + 167 * light, b = 43 + 146 * light;
-            dot(x, y, (r << 16) | (g << 8) | b);
+    glint_count = 0;
+    static const double at[] = {0, .16, .45, .75, 1.01};
+    static const Color water[] = {0x49b4cc, 0x2684b0, 0x1a5590, 0x173c78, 0x1b2f66};
+    gradient(at, water, 26);
+    // The moon, wobbling in through a clear patch of ice.
+    int mx = W * 63 / 100, my = lround(water_y(52)), mr = 17;
+    glow(mx, my, 62, 0x2c5a66);
+    oval(mx, my, mr, mr, 0xbfe6ee);
+    oval(mx - 1, my - 1, mr - 2, mr - 2, 0xe6fbf6);
+    oval(mx - 6, my - 4, 3, 2, 0xc2e4e6);
+    oval(mx + 5, my + 5, 4, 3, 0xc2e4e6);
+    oval(mx + 4, my - 8, 2, 1, 0xc2e4e6);
+    // Peaks, then two rounds of snowy hills with a village tucked between.
+    int peaks = 3 + W / 110;
+    for (int k = 0; k < peaks; k++) {
+        int x = W * (2 * k + 1) / (2 * peaks) + pick(40) - 20, h = 38 + pick(46), base = floor_y(182);
+        for (int j = 0; j < h; j++) {
+            int w = j * 5 / 6 + pick(2);
+            box(x - w, base - h + j, w + 1, 1, j < h / 3 + (int)noise(k, j) * 3 ? 0x9fd2e4 : 0x2d72a2);
+            box(x + 1, base - h + j, w, 1, j < h / 4 ? 0x6fb0d0 : 0x225f90);
         }
-    // Two layers of long ribbon weeds receding into the water.
-    int weeds = (int)lround(80.0 * W / REF_W);
-    int quarter = W > 4 ? W / 4 : 1;
-    int weed_base = floor_y(220);
-    for (int layer = 0; layer < 2; layer++)
-        for (int i = 0; i < weeds; i++) {
-            int x = pick(W), h = 23 + pick(43) + abs(x - W / 2) * pick(86) / quarter;
-            for (int j = 0; j < h; j++) {
-                double t = (double)j / h;
-                int u = x + sin(t * 6 + i) * 12 * t + 16 * t * cos(i);
-                int w = 1 + 4 * sin(3.14 * t);
-                box(u - w, weed_base - j, 2 * w, 1, layer ? 0x043347 : 0x06283d);
-                box(u - w, weed_base - j, 2, 1, layer ? 0x095061 : 0x073246);
-            }
-        }
-    int rocks = (int)lround(78.0 * W / REF_W);
-    for (int j = 0; j < rocks; j++) {
-        int x = pick(W), y = floor_y(202) + pick(19), r = 5 + pick(20);
-        oval(x, y, r, r * 2 / 3, 0x052f44);
-        oval(x, y - 3, r - 2, r / 2, 0x0b4053);
-        box(x - r / 2, y - 3 - r / 2, r, 1, 0x1b6669);
+    }
+    for (int x = 0; x < W; x++) {
+        int y = hill_y(x, 0);
+        for (int j = y; j < floor_y(225); j++)
+            dot(x, j, j < y + 2 ? 0x9cd0e4 : mix(0x5c9cc2, 0x2f6b9c, fmin(1, (j - y) / 34.)));
+    }
+    for (int i = 0; i < W / 13; i++) {
+        int x = pick(W);
+        snowy_pine(x, hill_y(x, 0) + 2, 11 + pick(12), .38);
+    }
+    int homes = 3 + W / 105;
+    for (int k = 0; k < homes; k++) {
+        int x = W * (2 * k + 1) / (2 * homes) + pick(17) - 8, w = 24 + pick(9);
+        cottage(x, hill_y(x, 1) + 6, w, 15 + pick(6), k == homes / 2 ? 3 : pick(3));
+    }
+    for (int x = 0; x < W; x++) {
+        int y = hill_y(x, 1) + 4;
+        for (int j = y; j < H; j++)
+            dot(x, j, j < y + 2 ? 0xd2ecf6 : mix(0x86b8d6, 0x4c84b0, fmin(1, (j - y) / 26.)));
+    }
+    // The near hill hides the lights behind it.
+    int kept = 0;
+    for (int i = 0; i < glint_count; i++)
+        if (glints[i].y < hill_y(glints[i].x, 1) + 4)
+            glints[kept++] = glints[i];
+    glint_count = kept;
+    for (int i = 0; i < W / 22; i++) {
+        int x = pick(W);
+        snowy_pine(x, hill_y(x, 1) + 8, 18 + pick(16), .16);
     }
     memcpy(deep, screen, frame_bytes());
 
-    int sand_top = floor_y(218);
+    // Deep fresh snow, drifting toward the glass.
+    int snow_top = floor_y(222);
     for (int x = 0; x < W; x++) {
-        int y = sand_top + 3 * sin(x * .07) + 4 * cos(x * .032);
+        int y = snow_top + 3 * sin(x * .05) + 3 * cos(x * .021);
         for (int j = y; j < H; j++) {
-            int a = (int)(16 * sin(x * .024) + 10 * sin(.5 * j + sin(x * .055) * 2)) + pick(12);
-            int l = (j - y) * 2 + a;
-            dot(x, j, ((90 + l) << 16) | ((135 + l / 2) << 8) | (128 - l / 9));
+            double t = fmin(1, (double)(j - y) / 40);
+            double drift = sin(x * .031 + 5 * sin(j * .11)) + .6 * sin(j * .42 + sin(x * .043) * 2.4);
+            Color c = mix(0x8fbcdc, 0xe9f5ff, t * .75 + .13 * drift + .12);
+            if (drift < -1.05)
+                c = mix(c, 0x6f9fca, .35);
+            dot(x, j, j == y ? 0xf4fbff : c);
         }
     }
-    int specks = (int)lround(1250.0 * W / REF_W);
-    for (int i = 0; i < specks; i++) {
-        int x = pick(W), y = floor_y(225) + pick(45), r = pick(3);
-        box(x, y, r + 1, 1, i % 3 ? 0x61887e : 0xeee4a8);
+    for (int i = 0; i < W * 2 / 3; i++) {
+        int x = pick(W), y = floor_y(227) + pick(43);
+        dot(x, y, i % 3 ? 0xffffff : 0x9cc4e2);
     }
-    int pebbles = (int)lround(50.0 * W / REF_W);
-    for (int j = 0; j < pebbles; j++) {
-        int x = pick(W), y = floor_y(230) + pick(40);
-        oval(x, y, 3, 2, 0x345361);
-        oval(x, y - 1, 2, 1, 0x729993);
+    for (int i = 0; i < W / 26; i++) {
+        int x = pick(W), y = floor_y(236) + pick(32), r = 3 + pick(5);
+        oval(x, y + 1, r + 1, 2, 0x86b2d6);
+        oval(x, y, r, 2, 0xf8fcff);
     }
-    int haze_top = floor_y(210), haze_ref = floor_y(258);
-    for (int y = haze_top; y < H; y++)
-        for (int x = 0; x < W; x++) {
-            if (!memcmp(px(screen, x, y), px(deep, x, y), 3))
-                continue;
-            double distance = fmax(0., (haze_ref - y) / 48.);
-            double edge = (x - W / 2.) / (W / 2.);
-            submerged(px(screen, x, y), .68 * distance * distance + .22 * edge * edge);
+    // The frozen surface, fringed with icicles.
+    for (int x = 0; x < W; x++) {
+        int y = 5 + 1.6 * sin(x * .06) + noise(x / 3, 4) * 2;
+        for (int j = 0; j < y; j++)
+            dot(x, j, j < 2 ? 0xffffff : j > y - 2 ? 0x8fd0e6 : 0xd6f0fa);
+    }
+    for (int x = 3; x < W; x += 5 + pick(9)) {
+        int h = 5 + pick(17), w = 1 + pick(2);
+        for (int j = 0; j < h; j++) {
+            int q = lround(w * (1 - (double)j / h));
+            box(x - q, 5 + j, 2 * q + 1, 1, 0x9fdcee);
+            dot(x - q, 5 + j, 0xf4fdff);
         }
+    }
     int bp_l = xedge_l(110), bp_r = xedge_r(376);
-    sand_shadow(bp_l - 3, floor_y(224), 25, 6, .77);
-    sand_shadow(bp_r + 3, floor_y(224), 25, 6, .77);
-    sand_shadow(xedge_l(72), floor_y(243), 88, 18, .75);
-    sand_shadow(xedge_r(420), floor_y(243), 83, 18, .75);
-    sand_shadow(W / 2 + 17, floor_y(242), 27, 7, .84);
-    pier(bp_l, (int)lround(water_y(110)), 6, floor_y(225), .38);
-    pier(bp_r, (int)lround(water_y(95)), 6, floor_y(225), .38);
+    sand_shadow(bp_l - 3, floor_y(226), 25, 5, .5);
+    sand_shadow(bp_r + 3, floor_y(226), 25, 5, .5);
+    sand_shadow(xedge_l(72), floor_y(245), 80, 13, .38);
+    sand_shadow(xedge_r(420), floor_y(245), 76, 13, .38);
+    pier(bp_l, (int)lround(water_y(110)), 6, floor_y(227), .30);
+    pier(bp_r, (int)lround(water_y(95)), 6, floor_y(227), .30);
     memcpy(backdrop, screen, frame_bytes());
     pier(24, (int)lround(water_y(61)), 9, floor_y(243), .04);
     pier(W - 24, (int)lround(water_y(64)), 9, floor_y(243), .04);
@@ -142,47 +247,57 @@ static void scenery(void) {
         for (int i = 0; i < W; i++)
             *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
 }
-static void ripples(double p) {
-    int count = (int)lround(130.0 * W / REF_W);
-    for (int i = 0; i < count; i++) {
-        int u = (i * 103) % W + 7 * sin(4 * p + i), v = 3 + (i * 17) % 27 + 2 * cos(5 * p + i);
-        int w = 3 + (i % 13) + 3 * sin(i + 6 * p);
-        box(u, v, w, 1, i % 3 ? 0x3dc9cd : 0x92efe5);
+// Northern lights, refracted down through the ice.
+static void aurora(double p) {
+    int top = lround(water_y(24)), reach = lround(water_y(96));
+    for (int x = 0; x < W; x++) {
+        double u = x * 6.3 / W;
+        double a = .5 + .5 * sin(u * 1.7 + 2 * p + 1.3 * sin(u * .9 - p)), b = .5 + .5 * sin(u * 2.6 - 3 * p + 2);
+        double fold = .72 + .28 * sin(x * .31 + 5 * sin(u * 3 + p));
+        int y0 = top + lround(18 * sin(u * 1.3 + p) + 7 * sin(u * 4 - 2 * p)) + 12;
+        for (int j = 0; j < reach; j++) {
+            int y = y0 + j;
+            if ((unsigned)y >= (unsigned)H || !*mask_px(opening, x, y))
+                continue;
+            double t = (double)j / reach, v = fmin(1, j / 7.) * pow(1 - t, 1.7) * fold;
+            add_light(x, y, 0x18a86a, a * v * .78);
+            add_light(x, y, 0x7a2c9a, b * v * t * 1.9);
+        }
     }
 }
-
-// Subpixel drift increases toward the tips. Interpolate adjacent samples
-// from the distant layer only, keeping the pillars and substrate fixed.
-static void current(double p) {
-    int top = (int)lround(water_y(34)), bot = floor_y(203);
-    if (bot <= top)
-        bot = top + 1;
-    double span = (double)(bot - top);
-    for (int y = top; y < bot; y++) {
-        double t = (bot - y) / span;
-        double dx = 5 * t * sin(2 * p + y * .033) + 2 * t * sin(3 * p - y * .065);
-        int step = (int)floor(dx);
-        double f = dx - step;
-        for (int x = 8; x < W - 8; x++)
-            if (*mask_px(opening, x, y)) {
-                unsigned char *a = px(deep, x + step, y), *b = px(deep, x + step + 1, y);
-                unsigned char *dst = px(screen, x, y);
-                for (int k = 0; k < 3; k++)
-                    dst[k] = a[k] * (1 - f) + b[k] * f;
-            }
+static void twinkle(long clock) {
+    for (int i = 0; i < glint_count; i++) {
+        if (!*mask_px(opening, glints[i].x, glints[i].y))
+            continue;
+        int warm = glints[i].c == 0xffc860 || glints[i].c == 0xffd070;
+        if (warm ? hash(glints[i].x / 9, clock / 240 + glints[i].y / 9) % 9 : (clock / 11 + i) % 3)
+            dot(glints[i].x, glints[i].y, glints[i].c);
+        else if (warm)
+            dot(glints[i].x, glints[i].y, 0x3a4a6a);
     }
-    // Moving caustics on the shallow sand.
-    int caustics_top = floor_y(224);
-    for (int x = 0; x < W; x++) {
-        double wave = 2 * sin(3 * p + x * .063) + sin(x * .14 - 4 * p);
-        for (int y = caustics_top; y < H; y++) {
-            double v = sin(y * .52 + wave) + cos(x * .085 - y * .17 + 2 * p);
-            if (v > 1.65) {
-                int a = (v - 1.65) * 60;
-                unsigned char *rgb = px(screen, x, y);
-                for (int k = 0; k < 3; k++)
-                    rgb[k] = fmin(255, rgb[k] + a);
-            }
-        }
+}
+static void snowfall(long clock, double p) {
+    int wh = water_h() + 26, flakes = W * wh / 700;
+    for (int i = 0; i < flakes; i++) {
+        int size = i % 9 == 0 ? 2 : i % 3 == 0;
+        int fall = size == 2 ? 3 : size ? 2 : 1;
+        // Whole passes per loop keep the exported reel seamless.
+        double y = fmod(noise(i, 91) + (double)fall * clock / FRAMES, 1) * wh;
+        int x = (int)(noise(i, 92) * W + drift_x * .6 + 9 * sin(4 * p + i) + W) % W, v = lround(y);
+        if (size == 2) {
+            box(x - 2, v, 5, 1, 0xe6f8ff);
+            box(x, v - 2, 1, 5, 0xe6f8ff);
+            dot(x - 1, v - 1, 0xb8e2f4), dot(x + 1, v - 1, 0xb8e2f4);
+            dot(x - 1, v + 1, 0xb8e2f4), dot(x + 1, v + 1, 0xb8e2f4);
+        } else if (size)
+            box(x, v, 2, 2, 0xd8f2ff);
+        else
+            dot(x, v, 0xa8dcf0);
+    }
+    // Sun-bright glitter on the drifts.
+    for (int i = 0; i < W / 16; i++) {
+        int age = (clock + i * 37) % 180;
+        if (age < 12)
+            sparkle(noise(i, 93) * W, floor_y(228 + (int)(38 * noise(i, 94))), age < 3 || age > 8 ? 1 : 2, 0xffffff);
     }
 }

@@ -22,6 +22,38 @@ static void bulb(int x, int y, int i, double p) {
     oval(x, y, 2, 2, glass[k]);
     dot(x - 1, y - 1, 0xffffff);
 }
+// Reindeer antlers and an elf cap share the wardrobe with the Santa hats.
+static void antlers(int x, int y, int d, int r) {
+    for (int s = -1; s <= 1; s += 2) {
+        int u = x + s * (r / 2 + 1);
+        for (int j = 0; j < r + 3; j++) {
+            int v = u + s * j / 2;
+            box(v - 1, y - j - 1, 3, 3, INK);
+        }
+        for (int j = 0; j < r + 3; j++)
+            box(u + s * j / 2, y - j, 1, 1, 0xd9a066);
+        for (int k = 1; k < 3; k++) {
+            int v = u + s * (r * k / 3) / 2, b = y - r * k / 3 - 1;
+            box(v + (s > 0 ? 1 : -4), b - 1, 4, 3, INK);
+            box(v + (s > 0 ? 1 : -3), b, 3, 1, 0xd9a066);
+        }
+    }
+    box(x - d * 1, y, 2, 1, 0xd9a066);
+}
+static void elf_cap(int x, int y, int d, int r, double p) {
+    for (int j = 0; j < r + 4; j++) {
+        int u = x - d * j * j / (r + 5), w = r - j * 3 / 4;
+        if (w < 0)
+            w = 0;
+        box(u - w - 1, y - j, 2 * w + 3, 1, INK);
+        box(u - w, y - j, 2 * w + 1, 1, j / 2 % 2 ? 0x1fae62 : 0x128048);
+    }
+    int u = x - d * (r + 3), v = y - r - 3 + lround(sin(8 * p));
+    oval(u, v, 2, 2, INK);
+    oval(u, v, 1, 1, 0xffd84a);
+    box(x - r - 1, y - 1, 2 * r + 3, 4, INK);
+    box(x - r, y, 2 * r + 1, 2, 0xe8304a);
+}
 static void garland(double p) {
     int swags = (int)lround(W / 120.0);
     if (swags < 2)
@@ -48,6 +80,22 @@ static void garland(double p) {
                 box(x + s * (2 + j / 2) - 1, 7 + j, 3, 1, 0xe31e36);
         }
         oval(x, 6, 2, 3, 0xffcb43);
+    }
+    // Stockings hung by the ice with care.
+    for (int i = 0; i < swags; i++) {
+        int x = (int)lround((i + .5) * swag_w), y = 19;
+        int swing = lround(1.6 * sin(3 * p + i));
+        Color wool = i % 2 ? 0x1c9a5c : 0xd8283f, dark = mix(wool, 0x20103a, .35);
+        box(x - 5 + swing / 2, y, 11, 6, INK);
+        box(x - 4 + swing / 2, y + 1, 9, 4, 0xfffaf0);
+        box(x - 4 + swing, y + 6, 9, 11, INK);
+        box(x - 3 + swing, y + 6, 7, 10, wool);
+        box(x + 2 + swing, y + 6, 2, 9, dark);
+        oval(x + 3 + swing, y + 17, 7, 4, INK);
+        oval(x + 3 + swing, y + 17, 6, 3, wool);
+        oval(x - 2 + swing, y + 18, 2, 2, 0xffd84a);
+        oval(x + 8 + swing, y + 17, 2, 2, 0xffd84a);
+        box(x - 1 + swing, y + 9, 3, 3, 0xffd84a);
     }
 }
 static void tree(int x, int y, int h, double p) {
@@ -87,16 +135,6 @@ static void tree(int x, int y, int h, double p) {
     }
     oval(x, v, 3, 3, 0xfff9a2);
 }
-static void gift(int x, int y, int w, Color paper, Color ribbon) {
-    box(x - w / 2 - 1, y - w, w + 2, w + 1, INK);
-    box(x - w / 2, y - w + 2, w, w - 3, paper);
-    box(x - w / 2 - 1, y - w + 5, w + 2, 1, INK);
-    box(x - 1, y - w, 3, w, ribbon);
-    for (int i = -1; i <= 1; i += 2) {
-        oval(x + i * 3, y - w - 2, 3, 2, ribbon);
-        dot(x + i * 3, y - w - 2, INK);
-    }
-}
 static void holly_bush(int x, int y, double p) {
     for (int i = 0; i < 9; i++) {
         double a = i * 2.4 + .13 * sin(3 * p + i);
@@ -121,7 +159,114 @@ static void parcel(int x, int y, int w, Color paper, Color ribbon) {
     gift(x, y, w, paper, ribbon);
 }
 
+// A signpost for anyone navigating by starfish.
+static void north_pole(int x, int y) {
+    sand_shadow(x, y + 1, 14, 4, .6);
+    for (int j = 0; j < 46; j++) {
+        box(x - 3, y - j, 7, 1, INK);
+        box(x - 2, y - j, 5, 1, (j + 100) / 5 % 2 ? 0xf2f8ff : 0xe8304a);
+    }
+    oval(x, y - 48, 5, 5, INK);
+    oval(x, y - 48, 4, 4, 0xffd84a);
+    dot(x - 1, y - 50, 0xffffff);
+    box(x - 24, y - 42, 49, 17, INK);
+    box(x - 23, y - 41, 47, 15, 0x9c6234);
+    box(x - 23, y - 41, 47, 1, 0xd99a5c);
+    text("NORTH POLE", x + 1, y - 36, 1, 0xffffff);
+    for (int i = -24; i <= 24; i++)
+        box(x + i, y - 44, 1, 3 + (i * i * 7 + 3) % 3, 0xf4fbff);
+    oval(x, y + 1, 10, 3, 0xf4fbff);
+}
+static void nutcracker(int x, int y, double p) {
+    int jaw = sin(5 * p) > .3 ? 2 : 0;
+    sand_shadow(x, y + 1, 12, 3, .6);
+    for (int s = -1; s <= 1; s += 2) {
+        box(x + s * 4 - 3, y - 12, 6, 13, INK);
+        box(x + s * 4 - 2, y - 12, 4, 7, 0xf2f8ff);
+        box(x + s * 4 - 2, y - 5, 4, 5, 0x2b2f45);
+        box(x + s * 10 - 2, y - 27, 5, 14, INK);
+        box(x + s * 10 - 1, y - 26, 3, 9, 0xd8283f);
+        box(x + s * 10 - 1, y - 17, 3, 3, 0xffd2b0);
+    }
+    box(x - 8, y - 28, 17, 17, INK);
+    box(x - 7, y - 27, 15, 15, 0xd8283f);
+    box(x - 7, y - 15, 15, 2, 0x2b2f45);
+    for (int i = 0; i < 3; i++) {
+        box(x - 5, y - 25 + 3 * i, 11, 1, 0xffd84a);
+        dot(x, y - 25 + 3 * i, 0xffffff);
+    }
+    box(x - 7, y - 42, 15, 15, INK);
+    box(x - 6, y - 41, 13, 13, 0xffd2b0);
+    box(x - 4, y - 38, 2, 3, INK);
+    box(x + 3, y - 38, 2, 3, INK);
+    box(x - 5, y - 34, 11, 2, 0xffffff);
+    box(x - 3, y - 32, 7, 2 + jaw, INK);
+    box(x - 2, y - 32, 5, 1, 0xffffff);
+    box(x - 3, y - 30 + jaw, 7, 3, 0xffffff);
+    box(x - 8, y - 56, 17, 15, INK);
+    box(x - 7, y - 55, 15, 13, 0x23417e);
+    box(x - 7, y - 46, 15, 2, 0xffd84a);
+    oval(x, y - 50, 2, 2, 0xffd84a);
+    oval(x, y - 57, 4, 2, 0xe8304a);
+    box(x - 8, y - 57, 17, 2, 0xf4fbff);
+}
+// The Reef Express, right on time every thirty seconds.
+static void train(long clock) {
+    int t = clock % FRAMES, d = clock / FRAMES % 2 ? -1 : 1, rail = floor_y(230);
+    for (int x = 0; x < W; x++) {
+        if (x % 9 < 4)
+            box(x, rail + 1, 1, 3, 0x6d4a4a);
+        dot(x, rail, 0x8fa4bd);
+    }
+    double q = (t - 120) / 560.;
+    if (q <= 0 || q >= 1)
+        return;
+    int head = lround(mixd(-20, W + 170, q)), wheel = t / 3 % 2;
+    static const Color cars[] = {0xd8283f, 0x1c9a5c, 0xf0a52c, 0x3f7fd8};
+    for (int k = 3; k >= 0; k--) {
+        int off = head - 38 - k * 29, x = d > 0 ? off : W - off;
+        box(x - 15, rail - 5, 31, 2, INK);
+        paint(icons[k % 2 ? TREAT : PRESENT], x - 6, rail - 18, 1, 1);
+        paint(icons[k % 2 ? PRESENT : STAR], x + 5, rail - 17, 1, 1);
+        box(x - 12, rail - 15, 25, 12, INK);
+        box(x - 11, rail - 14, 23, 10, cars[k]);
+        box(x - 11, rail - 14, 23, 1, 0xfff0c0);
+        box(x - 11, rail - 7, 23, 1, mix(cars[k], INK, .4));
+        for (int s = -1; s <= 1; s += 2) {
+            oval(x + s * 7, rail - 2, 3, 3, INK);
+            oval(x + s * 7, rail - 2, 1, 1, wheel ? 0xffd84a : 0xc4dcec);
+        }
+    }
+    int x = d > 0 ? head : W - head;
+    for (int i = 0; i < 40; i++)
+        for (int j = -3 - i / 6; j <= 3 + i / 6; j++)
+            add_light(x + d * (19 + i), rail - 11 + j, 0x9a8a40, .6 * (1 - i / 40.));
+    hbox(x, d, -16, rail - 29, 15, 26, INK);
+    hbox(x, d, -15, rail - 27, 13, 23, 0xd8283f);
+    hbox(x, d, -13, rail - 24, 9, 8, 0xffe08a);
+    hbox(x, d, -18, rail - 31, 19, 4, INK);
+    hbox(x, d, -17, rail - 31, 17, 2, 0xf4fbff);
+    hbox(x, d, -2, rail - 18, 21, 15, INK);
+    hbox(x, d, -2, rail - 17, 20, 13, 0x1c7a50);
+    hbox(x, d, -2, rail - 16, 20, 2, 0x5fd08a);
+    hbox(x, d, 5, rail - 17, 2, 13, 0xffd84a);
+    hbox(x, d, 11, rail - 27, 6, 10, INK);
+    hbox(x, d, 10, rail - 29, 8, 3, 0xffd84a);
+    hbox(x, d, 17, rail - 13, 3, 5, 0xffffc0);
+    for (int i = 0; i < 6; i++)
+        hbox(x, d, 18 + i, rail - 6 + i, 1, 6 - i, 0xe8304a);
+    for (int k = 0; k < 3; k++) {
+        int u = x + d * (-10 + k * 11);
+        oval(u, rail - 3, 4, 4, INK);
+        oval(u, rail - 3, 3, 3, 0xd8283f);
+        box(u - (wheel ? 2 : 0), rail - 3 - (wheel ? 0 : 2), wheel ? 5 : 1, wheel ? 1 : 5, 0xffd84a);
+    }
+    bubbles_from(x + d * 13, rail - 31, t, 7);
+}
+
 static void holiday_reef(double p) {
+    north_pole(xedge_l(150), floor_y(239));
+    nutcracker(xedge_r(334), floor_y(240), p);
     tree(xedge_l(68), floor_y(242), 116, p);
     tree(xedge_r(412), floor_y(242), 84, p + .8);
     holly_bush(xedge_l(26), floor_y(224), p);

@@ -20,6 +20,33 @@ static void check_piers(void) {
 }
 #endif
 
+// Every story must paint at every size, from any frame, without leaving haze behind.
+static void check_stories(void) {
+    for (int id = 0; id < STORIES; id++) {
+        assert(find_story(stories[id].name) == id);
+        for (int t = 0; t < stories[id].length; t += 19)
+            for (unsigned salt = 0; salt < 4; salt++) {
+                playbill[0] = (Cue){id, t, salt};
+                backstage();
+                seahorse_pair(t, waltz_time(0), salt);
+                play_story(0, FRONT);
+                assert(sprite_haze == 0);
+            }
+    }
+}
+
+// A still is drawn alone, so it must match the same frame from the full reel.
+static void check_random_access(void) {
+    unsigned char *alone = malloc(frame_bytes());
+    assert(alone);
+    frame(400);
+    memcpy(alone, screen, frame_bytes());
+    for (int n = 380; n <= 400; n++)
+        frame(n);
+    assert(memcmp(alone, screen, frame_bytes()) == 0);
+    free(alone);
+}
+
 static void check_size(int w, int h) {
     assert(resize_canvas(w, h));
     seed = 42;
@@ -35,6 +62,7 @@ static void check_size(int w, int h) {
         frame(n);
         assert(sprite_haze == 0);
     }
+    check_stories();
 }
 
 int main(void) {
@@ -59,6 +87,17 @@ int main(void) {
         frame(n);
         assert(sprite_haze == 0);
     }
+    // The export story ran, fish took part, and all were home before the loop.
+    int directed = 0, staged = 0;
+    for (int n = 0; n < FRAMES; n++) {
+        staged += playbill[n].id >= 0;
+        for (int i = 0; i < COUNT; i++)
+            directed += paths[n][i].pose.on;
+    }
+    assert(staged > 400 && directed > 400 && playbill[FRAMES - 1].id < 0);
+    for (int i = 0; i < COUNT; i++)
+        assert(!paths[FRAMES - 1][i].pose.on);
+    check_random_access();
 #ifdef CHECK_PIERS
     check_piers();
     memset(screen, 0, frame_bytes());

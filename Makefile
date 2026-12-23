@@ -46,6 +46,7 @@ test:
 
 .PHONY: live live-build live-test
 CREATURES ?=
+export STORY
 LIVE_ARGS := $(if $(CREATURES),--creatures $(CREATURES))
 live-build: $(BIN)-live
 
@@ -97,6 +98,8 @@ help:
 		'  THEME=<name>              Select theme (default: default; available: $(THEMES))' \
 		'  CREATURES=<N|+N|-N>       Set live creature count, or bump/subtract from screen default' \
 		'  FRAME=<0-899>             Frame number for make still (default: 450)' \
+		'  STORY=<name>              Open with one story: picture shark juggler feast hook diver' \
+		'                            whale lost race concert parade builders hoops glass lanterns waltz' \
 		'  SHARK_SEED=<seed>         Reproducible shark timing for default theme' \
 		'' \
 		'Examples:' \
@@ -104,6 +107,7 @@ help:
 		'  make live THEME=christmas                 Run Christmas tank fullscreen' \
 		'  make live CREATURES=+6                    Add 6 creatures above display default' \
 		'  make live THEME=christmas CREATURES=-4    Christmas tank with 4 fewer creatures' \
+		'  make live STORY=concert                   Start with the concert' \
 		'  make install-screensaver THEME=christmas  Install Christmas screensaver' \
 		'  make preview THEME=christmas              Export output/christmas.mp4' \
 		'  make still THEME=christmas FRAME=450      Export frame 450 to output/christmas.png'

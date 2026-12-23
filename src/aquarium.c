@@ -3,6 +3,10 @@
 #include "shark.h"
 // Signed current and its integrated displacement over a scenery cycle.
 static double flow, drift_x;
+// The frame being painted, and a clock that keeps counting in live mode.
+static int shot;
+static long tank_clock;
+#include "stage.h"
 #include "residents.h"
 #ifdef LIVE
 #include "daylight.h"
@@ -23,29 +27,39 @@ static void frame(int n) {
     int motes = (int)lround(98.0 * W * wh / (REF_W * 225.0));
     if (motes < 20)
         motes = 20;
-    int wrap = wh * (FRAMES / wh + 2);
+    if (HOLIDAY)
+        motes = 0;
+#ifdef LIVE
+    long clock = tank_clock = lap_start + n;
+#else
+    long clock = tank_clock = n;
+#endif
     memcpy(screen, backdrop, frame_bytes());
+    shot = n;
     background(event_time(n), p);
     for (int i = 0; i < motes; i++) {
         int x = margin + (i * 137) % span + drift_x + 4 * sin(3 * p + i);
-        int y = (i * 73 + wrap - n / 4) % wh;
+        int y = wh - 1 - (i * 73 + clock / 4) % wh;
         dot(x, y, i % 3 ? 0x66a5ba : 0xdbffff);
         if (i % 13 == 0) {
             box(x - 1, y, 3, 1, 0x9ecde1);
             box(x, y - 1, 1, 3, 0xdafaff);
         }
     }
+    if (HOLIDAY)
+        snowfall(clock, p);
     int streams = W >= 720 ? 4 : W >= 580 ? 3 : 2;
     int bubbles = streams * 12;
     for (int i = 0; i < bubbles; i++) {
         int sx = streams == 2 ? (int)lround((i % 2 ? 302.0 : 132.0) * W / REF_W)
                               : (int)lround((0.18 + 0.64 * (i % streams) / (streams - 1)) * W);
         int x = sx + 8 * sin(6 * p + i) + i % 7;
-        int y = (i * 83 + wrap - n) % wh;
+        int y = wh - 1 - (i * 83 + clock) % wh;
         int r = i % 3 + 1;
-        oval(x, y, r, r, 0x5ac9d4);
-        oval(x, y, r - 1, r - 1, 0x164968);
-        dot(x - 1, y - r + 1, 0xb5ffea);
+        // Clear bubbles: a bright rim, a highlight, and the view straight through.
+        for (int k = 0; k < 6 * r; k++)
+            tint(x + lround(r * cos(tau * k / (6 * r))), y + lround(r * sin(tau * k / (6 * r))), 0x9cecf0, .8);
+        dot(x - r / 2, y - r / 2, 0xf0ffff);
     }
     reef(n, p);
 #ifdef LIVE

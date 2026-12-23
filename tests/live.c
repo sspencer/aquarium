@@ -119,6 +119,7 @@ int main(void) {
     int apex_frames = 0, apex_empty = 0, apex_recovered = 0;
     int flounder_peeks = 0, flounder_glances = 0;
     int min_active = COUNT, max_active = 0;
+    int shown[STORIES] = {0}, stories_seen = 0, waltzes = 0, thoughts = 0, last_story = -1;
     for (int tick = 0; tick < 18000; tick++) {
         int n = tick % FRAMES;
         Visitor old[INDIVIDUALS];
@@ -128,7 +129,19 @@ int main(void) {
         memcpy(old, visitors, sizeof old);
         memcpy(old_shoals, shoals, sizeof old_shoals);
         memcpy(old_sides, sides, sizeof old_sides);
+        int was_on = show.on;
         live_paths(n);
+        if (!was_on && show.on) {
+            int id = show.cue.id;
+            assert(id != last_story);
+            last_story = id;
+            stories_seen += !shown[id]++;
+            waltzes += id == STORIES - 1;
+        }
+        // The apex shark and the stories take turns.
+        assert(!show.on || apex_state == APEX_IDLE);
+        for (int i = 0; i < COUNT; i++)
+            thoughts += paths[n][i].pose.on && paths[n][i].pose.age == 0 && paths[n][i].pose.icon;
         if (tick) {
             if (old_flounder.state == 0 && flounder.state == 1)
                 flounder_peeks++;
@@ -187,6 +200,7 @@ int main(void) {
         if (tick % 37 == 0)
             frame(n);
     }
+    assert(stories_seen > STORIES * 2 / 3 && waltzes >= 2 && thoughts > 100);
     assert(events > 2 && events < 15 && changes > 50);
     assert(color_only > 5 && shoal_changes > 2 && side_changes > 2);
     assert(max_active - min_active >= 6);
@@ -211,7 +225,7 @@ int main(void) {
         seed = saved;
         int wide_changes = 0;
         int ind = current_population().solo;
-        for (int tick = 0; tick < 3600; tick++) {
+        for (int tick = 0; tick < 9000; tick++) {
             int n = tick % FRAMES;
             Visitor old[INDIVIDUALS];
             memcpy(old, visitors, sizeof old);
@@ -225,7 +239,7 @@ int main(void) {
                     wide_changes++;
                 }
             }
-            if (tick % 60 == 0)
+            if (tick % 151 == 0)
                 frame(n);
         }
         assert(wide_changes > 5);
@@ -234,6 +248,8 @@ int main(void) {
     creature_arg = 0;
     free_canvas();
     printf("10 simulated minutes: %d species + %d recolor arrivals, %d shoal + %d side swaps, "
-           "active %d..%d, %d events (+ 4 live resize modes)\n",
-           changes, color_only, shoal_changes, side_changes, min_active, max_active, events);
+           "active %d..%d, %d events, %d/%d stories, %d waltzes, %d thoughts "
+           "(+ 4 live resize modes)\n",
+           changes, color_only, shoal_changes, side_changes, min_active, max_active, events, stories_seen, STORIES,
+           waltzes, thoughts);
 }

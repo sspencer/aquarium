@@ -8,7 +8,46 @@ git clone https://github.com/sspencer/aquarium.git
 cd aquarium
 ```
 
-![Christmas aquarium with a fish-drawn sleigh dropping a wrapped gift toward the crab](docs/christmas.png)
+![Christmas aquarium: crabs finish a waving snowman beside a snowy village while linked seahorses dance](docs/christmas.png)
+
+![Sunken city aquarium: an octopus juggles pearls for an audience of fish](docs/default.png)
+
+## What happens in there
+
+Every few seconds the tank stages one of sixteen short stories. They're dealt
+like cards, so nothing repeats until the deck has played. The resident fish
+join in, and between stories they play tag, chat in thought bubbles, form conga
+lines, dance and nap.
+
+| `STORY=` | What you'll see |
+| --- | --- |
+| `waltz` | Two seahorses, tails braided together, cross the tank, kiss and lead home a chain of babies. This one comes around often. |
+| `shark` | A shark bothers a small school, so the school becomes a much bigger fish |
+| `picture` | Dozens of tiny fish draw a heart, a smiley or a fish (a tree, snowflake or gift at Christmas) |
+| `juggler` | An octopus keeps adding things to juggle, then leaves in a cloud of ink |
+| `feast` | Fish race for falling food, and one of them overdoes it |
+| `hook` | A fish returns the angler's hook with something better on it |
+| `diver` | A diver takes a group photo (scuba Santa parachutes presents in) |
+| `whale` | A mother whale and her calf sing past in the distance |
+| `lost` | A lost little fish finds its parent, with help |
+| `race` | The turtle and the overconfident fish |
+| `concert` | Five fish sing Ode to Joy (Jingle Bells, with lyrics) |
+| `parade` | A tiny submarine tows a banner |
+| `builders` | Two crabs build a sandcastle (a snowman) |
+| `hoops` | Dolphins jump bubble rings (penguins, wreaths) and crabs hold up scores |
+| `glass` | Somebody swims up to look at you |
+| `lanterns` | The lights go down and glowing jellies rise |
+
+The default tank overlooks a drowned city with a wrecked galleon and a fallen
+sea god. The Christmas tank sits under the ice beside a gingerbread village,
+with northern lights, falling snow, a toy train, stockings and a nutcracker.
+
+To open with a particular story:
+
+```sh
+make live STORY=concert THEME=christmas
+make preview STORY=shark
+```
 
 ## Build and test
 
@@ -67,7 +106,7 @@ Both modes use the local clock to shift from pale dawn through turquoise
 midday and amber dusk to moonlit blue. Stills and videos keep fixed lighting.
 The current reverses over 30 seconds, carrying jellyfish and particles with
 it. Watch for glowing plankton behind fish tails, schools splitting around
-a passing shark, a pair of seahorses spiraling up from the plants, and a
+a passing shark, a pair of linked seahorses dancing above the plants, and a
 hermit crab trading shells on the sand.
 
 The app requests idle inhibition while running. This can delay automatic

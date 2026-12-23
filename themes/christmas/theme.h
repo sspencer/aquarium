@@ -1,3 +1,5 @@
+enum { HOLIDAY = 1 };
+#define EXPORT_STORY "hook"
 #include "fish.h"
 #include "tank.h"
 #include "decor.h"
@@ -20,11 +22,13 @@ static void setup(void) {
     scenery();
 }
 static void background(int n, double p) {
-    current(p);
+    aurora(p);
+    twinkle(tank_clock);
     sleigh_pass(n, tau * n / FRAMES);
-    ripples(p);
+    backstage();
     sunlight(p);
     garland(p);
+    train(tank_clock);
     sand_shadow(crab_x(crab_phase(n, p)), floor_y(243), 24, 6, .85);
 }
 static void foreground(int n, double p) {
@@ -42,6 +46,26 @@ static void draw_shark_hat(Shark s, double p) {
     santa(s.x + s.d * 44, s.y - 14, s.d, 11, p);
 }
 #endif
+static int landmark_x(void) {
+    return xedge_l(68);
+}
+static int feast_x(void) {
+    return W / 2;
+}
+static void dress(int kind, int x, int y, int d, int r, double p) {
+    if (kind % 3 == 1)
+        antlers(x, y, d, r);
+    else if (kind % 3 == 2)
+        elf_cap(x, y, d, r, p);
+    else
+        santa(x, y, d, r, p);
+}
+static void red_nose(int x, int y, double p) {
+    double pulse = .5 + .5 * sin(30 * p);
+    glow(x, y, 7 + lround(4 * pulse), (Color)(90 + 110 * pulse) << 16);
+    oval(x, y, 2, 2, 0xff2438);
+    dot(x - 1, y - 1, 0xffd0c0);
+}
 static double lid_height(double p) {
     double lift = fmin(1, fmax(0, (-cos(p) - .68) * 4.5));
     return lift * lift * (3 - 2 * lift);

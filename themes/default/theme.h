@@ -1,3 +1,5 @@
+enum { HOLIDAY = 0 };
+#define EXPORT_STORY "juggler"
 #include "fish.h"
 #include "tank.h"
 #include "shark.h"
@@ -18,7 +20,9 @@ static int edge_r(int ref_x) {
     return W < 360 ? (int)lround((double)ref_x * W / REF_W) : W - (REF_W - ref_x);
 }
 static void background(int n, double p) {
+    city_life(tank_clock, p);
     draw_shark(patrol(n), p);
+    backstage();
     sunlight(p);
     coral(edge_l(91), floor_y(232), 63, p, 1);
     coral(edge_r(405), floor_y(234), 71, p + 1, 0);
@@ -68,6 +72,24 @@ static void draw_hat(int x, int y, int d, int r, double p) {
     (void)d;
     (void)r;
     (void)p;
+}
+// Nobody dresses up down here. The holiday tank fills in these fittings.
+static void dress(int kind, int x, int y, int d, int r, double p) {
+    (void)kind;
+    draw_hat(x, y, d, r, p);
+}
+static void red_nose(int x, int y, double p) {
+    draw_hat(x, y, 1, 0, p);
+}
+static void snowfall(long clock, double p) {
+    (void)clock;
+    (void)p;
+}
+static int landmark_x(void) {
+    return chest_x();
+}
+static int feast_x(void) {
+    return W / 2;
 }
 #ifdef LIVE
 static void draw_shark_hat(Shark s, double p) {
