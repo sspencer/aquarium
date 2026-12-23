@@ -106,7 +106,7 @@ int main(void) {
     }
     for (int hour = 0; hour <= 24; hour++) {
         dot(0, 0, 0x646464);
-        daylight(hour);
+        set_daylight(hour);
         if (hour == 0 || hour == 24)
             assert(screen[0] == 48 && screen[2] == 90);
         if (hour == 12)
