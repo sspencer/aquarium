@@ -40,7 +40,11 @@ Narrow or extend it with environment variables:
 `THEMES=default SIZES="960x270 1920x480" CREATURES=+8 bash .claude/skills/verify/render.sh OUT HEAD`
 
 `SIZES` are canvas sizes, not display resolutions. Displays map to them by an integer scale: 1920x1080 is
-480x270, 3440x1440 is 688x288, 3840x1080 is 960x270, 1080x1920 is 270x480 (`canvas_size` in `src/live.h`).
+640x360, 6016x3384 is 752x423, 3440x1440 is 860x360, 3840x1080 is 1280x360, 1080x1920 is 360x640
+(`canvas_size` in `src/live.h`).
+
+The sheets use the fixed layout. Real runs roll random scenery, so for any change to `scene.h`, `relics.h`,
+`plants.h`, `quiet.h` or a theme, also render several rolled tanks: prefix the command with `SCENE_SEED=N`.
 
 Layout branches on canvas width: `grep -rnE '\b[Ww] (<|>=?) [0-9]{3}' src themes` lists the thresholds. If
 the change touches such a branch, add a size on each side of it to `SIZES`.

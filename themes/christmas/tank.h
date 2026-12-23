@@ -19,15 +19,18 @@ static void overlay_piers(void) {
                     memcpy(px(screen, i, j), px(backdrop, i, j), 3);
         }
 }
+// Peppermint one run, spearmint the next.
 static void pier(int x, int y, int r, int base, double haze) {
+    Color candy = scene.flip ? 0x16a567 : 0xf03656, shine = scene.flip ? 0x7be8a4 : 0xff8996;
+    y += scene.on ? (int)vary(30 + x * 8 / W, 51) - 20 : 0;
     for (int j = y; j < base; j++)
         for (int i = -r; i <= r; i++) {
             double u = i / (double)r;
             int stripe = (j + lround(r * asin(u)) + 200) % 26;
-            Color c = stripe < 12 ? 0xf03656 : 0xd5f7ff;
+            Color c = stripe < 12 ? candy : 0xd5f7ff;
 
             if (i == 2 - r)
-                c = stripe < 12 ? 0xff8996 : 0xffffff;
+                c = stripe < 12 ? shine : 0xffffff;
             dot(x + i, j, abs(i) == r ? 0x321d46 : c);
             if ((unsigned)(x + i) < (unsigned)W && (unsigned)j < (unsigned)H)
                 submerged(px(screen, x + i, j), .42 * pow((u + .25) / 1.25, 2));
@@ -129,6 +132,10 @@ static void scenery(void) {
     sand_shadow(xedge_l(72), floor_y(243), 88, 18, .75);
     sand_shadow(xedge_r(420), floor_y(243), 83, 18, .75);
     sand_shadow(W / 2 + 17, floor_y(242), 27, 7, .84);
+    for (int i = 0; i < 2; i++)
+        if (W >= 620 && scene.relic[i] > 0)
+            sand_shadow(site_x(scene.relic[i]), floor_y(228), 52, 9, .8);
+    relics(floor_y(229));
     pier(bp_l, (int)lround(water_y(110)), 6, floor_y(225), .38);
     pier(bp_r, (int)lround(water_y(95)), 6, floor_y(225), .38);
     memcpy(backdrop, screen, frame_bytes());
@@ -141,6 +148,7 @@ static void scenery(void) {
     for (int j = 0; j < H; j++)
         for (int i = 0; i < W; i++)
             *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
+    tint_scene();
 }
 static void ripples(double p) {
     int count = (int)lround(130.0 * W / REF_W);

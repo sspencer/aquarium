@@ -8,7 +8,7 @@ root=$(git -C "$PWD" rev-parse --show-toplevel)
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
 base=${2:-}
-sizes=${SIZES:-480x270 688x288 960x270 270x480}
+sizes=${SIZES:-640x360 752x423 860x360 1280x360 360x640}
 export SHARK_SEED=1157354372 # shark crosses at frames 108-555
 
 raw() { ffmpeg -hide_banner -loglevel error -y -f rawvideo -pixel_format rgb24 -video_size "$1" -framerate 30 -i - "${@:2}"; }

@@ -22,7 +22,7 @@ static void tow_fish(int x, int y, int k, double beat) {
     dot(x + 4, y - 2, 0xfff9df);
     box(x - 2, y - 5, 4, 1, 0xffe78a);
 }
-enum { DROP_FRAME = 445, LAND_FRAME = 550 };
+enum { DROP_FRAME = 445 * CALM, LAND_FRAME = 550 * CALM };
 static void delivery(int x, int y, double p, int loaded) {
     int lead = x + 176, level = y + lround(3 * sin(5 * p - 2));
     for (int s = -1; s <= 1; s += 2) {
@@ -101,8 +101,8 @@ static void santa_shark(int x, int y, double p) {
         }
 }
 static int sleigh_x(int n) {
-    double speed = 1.26 * (W + 370) / 850.0;
-    return -185 + (int)lround((n - 155) * speed);
+    double speed = 1.26 * (W + 370) / 850.0 / CALM;
+    return -185 + (int)lround((n - 155 * CALM) * speed);
 }
 static Shark patrol(int n) {
     double p = tau * n / FRAMES;

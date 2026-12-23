@@ -10,7 +10,7 @@ static void schedule_visit(void) {
     unsigned saved = seed;
     seed = fixed ? (unsigned)strtoul(fixed, NULL, 10) : (unsigned)(now.tv_sec ^ now.tv_nsec);
     unsigned chosen = seed;
-    visit.duration = 420 + pick(46);
+    visit.duration = CALM * (420 + pick(46));
     visit.start = 55 + pick(FRAMES - 110 - visit.duration);
     visit.direction = pick(2) ? 1 : -1;
     visit.depth = 125 + pick(22);

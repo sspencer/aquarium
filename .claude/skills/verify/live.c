@@ -8,6 +8,10 @@ int main(int argc, char **argv) {
         return 2;
     if (argc > 3 && !parse_creatures(argv[3], &creature_mode, &creature_arg))
         return 2;
+#if __has_include("src/scene.h")
+    if (getenv("SCENE_SEED"))
+        new_scene();
+#endif
     setup();
     seed = 713;
     for (int tick = 0; tick <= 2400; tick++) {

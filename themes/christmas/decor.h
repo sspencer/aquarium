@@ -117,13 +117,21 @@ static void holly_bush(int x, int y, double p) {
     }
 }
 static void parcel(int x, int y, int w, Color paper, Color ribbon) {
+    static const Color wraps[][2] = {{0xc51a41, 0xffcf44}, {0x098b79, 0xfff2cd}, {0xffaf2c, 0xc91b43},
+                                     {0x8341ae, 0xffda56}, {0x2f72d9, 0xf2f8ff}, {0xe03a86, 0xfff7fb}};
+    if (scene.on) {
+        const Color *wrap = wraps[vary(800 + x, 6)];
+        paper = wrap[0];
+        ribbon = wrap[1];
+        w += (int)vary(900 + x, 5) - 2;
+    }
     sand_shadow(x, y + 1, w, 5, .92);
     gift(x, y, w, paper, ribbon);
 }
 
 static void holiday_reef(double p) {
-    tree(xedge_l(68), floor_y(242), 116, p);
-    tree(xedge_r(412), floor_y(242), 84, p + .8);
+    tree(xedge_l(68), floor_y(242), tall(20, scene.flip ? 84 : 116), p);
+    tree(xedge_r(412), floor_y(242), tall(21, scene.flip ? 116 : 84), p + .8);
     holly_bush(xedge_l(26), floor_y(224), p);
     // Stagger two clusters beneath the boughs, leaving the stands visible.
     parcel(xedge_l(46), floor_y(244), 18, 0xc51a41, 0xffcf44);
@@ -133,10 +141,14 @@ static void holiday_reef(double p) {
     parcel(xedge_r(432), floor_y(245), 17, 0xe73045, 0xffedb6);
     parcel(xedge_r(423), floor_y(252), 11, 0x8341ae, 0xffda56);
     if (W >= 720) {
-        holly_bush(W / 4 + 35, floor_y(236), p + 1.2);
-        parcel(W / 4 + 52, floor_y(249), 12, 0x1ea46c, 0xffef97);
-        holly_bush(W - W / 4 - 35, floor_y(237), p + 2.1);
-        parcel(W - W / 4 - 52, floor_y(249), 13, 0xe73045, 0xffdf56);
+        if (!clearing(W / 4 + 43)) {
+            holly_bush(W / 4 + 35, floor_y(236), p + 1.2);
+            parcel(W / 4 + 52, floor_y(249), 12, 0x1ea46c, 0xffef97);
+        }
+        if (!clearing(W - W / 4 - 43)) {
+            holly_bush(W - W / 4 - 35, floor_y(237), p + 2.1);
+            parcel(W - W / 4 - 52, floor_y(249), 13, 0xe73045, 0xffdf56);
+        }
     }
 }
 // A jack-in-the-box star rises on a spring beneath the crab's claw.

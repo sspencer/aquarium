@@ -14,12 +14,13 @@ static void kelp(int x, int y, int h, double p, int red) {
     }
 }
 // Moving shafts of light, sampled along a slanted water column.
+static double overcast;
 static void sunlight(double p) {
     int span = W + H;
     for (int i = 0; i < span; i++) {
         double u = i + .8 * sin(i * .07 + 3 * p);
         double wave = .5 + .29 * sin(.081 * u + 2 * p) + .21 * sin(.173 * u - 3 * p);
-        ray_buf[i] = lround(31 * wave * wave * wave);
+        ray_buf[i] = lround(31 * wave * wave * wave * (1 - overcast));
     }
     int wh = water_h(), fade = wh + 20;
     int margin = (W == REF_W && H == REF_H) ? 30 : 0;

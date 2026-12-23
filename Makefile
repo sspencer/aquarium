@@ -97,6 +97,7 @@ help:
 		'  THEME=<name>              Select theme (default: default; available: $(THEMES))' \
 		'  CREATURES=<N|+N|-N>       Set live creature count, or bump/subtract from screen default' \
 		'  FRAME=<0-899>             Frame number for make still (default: 450)' \
+		'  SCENE_SEED=<seed>         Repeat the live scenery of an earlier run (printed at startup)' \
 		'  SHARK_SEED=<seed>         Reproducible shark timing for default theme' \
 		'' \
 		'Examples:' \

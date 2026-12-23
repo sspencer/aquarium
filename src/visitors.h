@@ -89,10 +89,10 @@ static const Color colors[][6] = {
 enum { NUM_FISH_COLORS = (int)(sizeof colors / sizeof *colors) };
 
 enum {
-    SCHOOL = 9,
-    SCHOOL2 = 6,
-    MAX_SIDES = 6,
-    INDIVIDUALS = 36,
+    SCHOOL = 18,
+    SCHOOL2 = 12,
+    MAX_SIDES = 10,
+    INDIVIDUALS = 72,
     MAX_CREATURES = 3 + 1 + 1 + MAX_SIDES + SCHOOL + SCHOOL2 + INDIVIDUALS
 };
 
@@ -128,14 +128,12 @@ typedef struct {
 } Population;
 
 static Population plan_population(int w, int h, int mode, int arg) {
-    (void)h;
-    int auto_solo = 11 + (w - REF_W) / 90;
-    if (auto_solo < 9)
-        auto_solo = 9;
-    if (auto_solo > 18)
-        auto_solo = 18;
-    int auto_sides = w >= 820 ? 5 : w >= 620 ? 4 : 3;
-    int auto_total = 3 + 1 + 1 + auto_sides + SCHOOL + SCHOOL2 + auto_solo;
+    double area = (double)w * h / (REF_W * REF_H);
+    int auto_solo = (int)fmax(9, fmin(54, lround(14 * area)));
+    int auto_sides = (int)fmax(3, fmin(8, lround(3 * area)));
+    int auto_school1 = (int)fmax(9, fmin(SCHOOL, lround(9 * area)));
+    int auto_school2 = (int)fmax(6, fmin(SCHOOL2, lround(6 * area)));
+    int auto_total = 3 + 1 + 1 + auto_sides + auto_school1 + auto_school2 + auto_solo;
 
     int target = auto_total;
     if (mode == CREATURES_DELTA)
@@ -147,7 +145,7 @@ static Population plan_population(int w, int h, int mode, int arg) {
     if (target > MAX_CREATURES)
         target = MAX_CREATURES;
 
-    Population pop = {1, 2, 1, 1, auto_sides, SCHOOL, SCHOOL2, auto_solo, auto_total};
+    Population pop = {1, 2, 1, 1, auto_sides, auto_school1, auto_school2, auto_solo, auto_total};
     if (target > auto_total) {
         int extra = target - auto_total;
         for (int k = 1; k <= extra; k++) {
@@ -157,6 +155,10 @@ static Population plan_population(int w, int h, int mode, int arg) {
                 pop.solo++;
             else if (pop.sides < MAX_SIDES)
                 pop.sides++;
+            else if (pop.school1 < SCHOOL)
+                pop.school1++;
+            else if (pop.school2 < SCHOOL2)
+                pop.school2++;
         }
     } else if (target < auto_total) {
         int drop = auto_total - target;
@@ -210,7 +212,7 @@ static Population current_population(void) {
 }
 
 static int solo_laps(int i) {
-    return (i == 2 || (i >= 5 && (i - 5) % 3 == 2)) ? 2 : 1;
+    return i == 2 ? 2 : 1;
 }
 
 static double solo_base_phase(int i) {
@@ -260,7 +262,7 @@ static void new_visitor(int id, int first) {
     if (species == 8)
         base_size = 1.32;
     v->size = base_size + pick(31) * .01;
-    v->target_speed = (pick(2001) - 1000) * .000002;
+    v->target_speed = (pick(2001) - 1000) * .000002 / CALM;
 }
 
 static double visitor_span(int departing, double inner_ratio) {

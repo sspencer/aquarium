@@ -59,14 +59,28 @@ The live app and screensaver adapt their pixel-art canvas and creature
 population to fill the display's resolution and aspect ratio (including
 ultrawide, wide-short, 16:10, and portrait screens) with crisp nearest-neighbor
 scaling and no letterboxing, and re-adapt automatically if the window is resized
-or moved to another monitor. Pass `--creatures +N`, `--creatures -N`, or
-`--creatures N` (or `-c`) directly to the live binary to adjust the population.
+or moved to another monitor. Larger canvases get more fish, jellyfish and plants.
+
+Every start builds a different tank: the plants, coral, arches or pillars, water
+color and sunken relics (a wreck, an anchor, a stone head and others) all change.
+Canvases narrower than 620 pixels have no room for relics. The app prints
+its `SCENE_SEED`; set it to get the same scenery again:
+
+```sh
+SCENE_SEED=1234 make live
+```
+
+Pass `--creatures +N`, `--creatures -N`, or `--creatures N` (or `-c`) directly
+to the live binary to adjust the population.
 Video and still exports remain fixed at 480×270 scaled to 1920×1080.
 
 Both modes use the local clock to shift from pale dawn through turquoise
 midday and amber dusk to moonlit blue. Stills and videos keep fixed lighting.
-The current reverses over 30 seconds, carrying jellyfish and particles with
-it. Watch for glowing plankton behind fish tails, schools splitting around
+Live mode runs at half the pace of the videos. The current reverses over a
+minute, carrying jellyfish and particles with it. A whale, a manta ray or a
+distant shoal drifts by far behind the tank every few minutes, and a colony of
+garden eels sways in the sand until the big foreground shark sends it into hiding.
+That shark appears about once or twice an hour. Watch for glowing plankton behind fish tails, schools splitting around
 a passing shark, a pair of seahorses spiraling up from the plants, and a
 hermit crab trading shells on the sand.
 
@@ -104,7 +118,7 @@ launcher, lock service and timers alone. Reinstall after changing the code.
 
 The Omarchy packages are `gcc make pkgconf sdl3`. Use `make live-build`
 to compile only or `make live-test` to check both SDL modes headlessly
-and simulate ten minutes of fish changes. Add the theme argument as above.
+and simulate 20 minutes of fish changes. Add the theme argument as above.
 
 ### Working across machines
 

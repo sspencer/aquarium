@@ -56,3 +56,35 @@ static void sword(int x, int y, int h, double p) {
         }
     }
 }
+enum { KELP, MILFOIL, SWORD, PENNYWORT, PLANTS };
+static void plant(int kind, int x, int y, int h, double sway, int red) {
+    if (kind == KELP)
+        kelp(x, y, h, sway, red);
+    else if (kind == MILFOIL)
+        milfoil(x, y, h, sway);
+    else if (kind == SWORD)
+        sword(x, y, h < 64 ? h : 64, sway);
+    else
+        pennywort(x, y, h, sway);
+}
+// Rooted beside the walls. Each run draws its own kind and height for the spot.
+static void grow(int spot, int kind, int x, int y, int h, double sway, int red) {
+    if (scene.on)
+        kind = vary(600 + spot, PLANTS);
+    plant(kind, x, y, tall(spot, h), sway, red);
+}
+// Fill the open floor of a wide tank with groves, taller toward the walls. Each run
+// favors two kinds of plant and leaves its own patches of bare floor.
+static void thicket(int left, int right, double p, int red) {
+    int n = (right - left) / 24;
+    for (int i = 0; i <= n; i++) {
+        int x = left + i * (right - left) / (n > 0 ? n : 1) + vary(100 + i, 15) - 7;
+        int y = floor_y(233) + i * 5 % 9;
+        if (clearing(x) || !vary(200 + i, 6))
+            continue;
+        double edge = fabs(2. * x / W - 1), grove = fmax(0, sin(x * .024 + vary(1, 7)));
+        int h = lround((24 + vary(300 + i, 34) + 24 * grove + 45 * edge * edge) * H / REF_H);
+        int kind = (scene.flora + vary(400 + i, 2)) % PLANTS;
+        plant(kind, x, y, kind == SWORD ? h * 2 / 3 : h, 3 * p + i * 1.7, red && i % 2);
+    }
+}

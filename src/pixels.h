@@ -6,7 +6,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { REF_W = 480, REF_H = 270, FRAMES = 900, INK = 0x0c0b20 };
+// The live tank stretches the 30-second cycle, which slows every motion without dropping frames.
+#ifdef LIVE
+enum { CALM = 2 };
+#else
+enum { CALM = 1 };
+#endif
+enum { REF_W = 480, REF_H = 270, FRAMES = 900 * CALM, INK = 0x0c0b20 };
 typedef uint32_t Color;
 static int W = REF_W, H = REF_H;
 static unsigned char *screen, *backdrop, *deep, *opening, *front_mask;
