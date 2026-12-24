@@ -24,7 +24,8 @@ static void canvas_size(int out_w, int out_h, int *cw, int *ch) {
     double target = (double)out_w * REF_H >= (double)out_h * REF_W
                         ? (double)out_h / REF_H
                         : sqrt((double)out_w * out_h / ((double)REF_W * REF_H));
-    int scale = (int)lround(target);
+    // Zoom out so the tank reads as large and its residents as small.
+    int scale = (int)lround(target / 1.5);
     if (scale < 1)
         scale = 1;
     while (scale > 1 && (out_h / scale < 200 || out_w / scale < 200))
@@ -57,7 +58,7 @@ static int adapt_canvas(SDL_Renderer *renderer, SDL_Texture **texture, int w, in
     if (!resize_canvas(w, h))
         return 0;
     unsigned saved = seed;
-    seed = 42;
+    seed = scene.seed;
     scenery();
     seed = saved;
     SDL_Texture *next = make_texture(renderer, W, H);
@@ -74,6 +75,8 @@ static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int s
     canvas_size(out_w, out_h, &cw, &ch);
     if (!resize_canvas(cw, ch))
         return 1;
+    seed = (unsigned)SDL_GetPerformanceCounter() ^ (unsigned)SDL_GetTicksNS();
+    new_scene();
     setup();
     SDL_Texture *texture = make_texture(renderer, W, H);
     if (!texture)

@@ -408,10 +408,9 @@ static void initial_paths(int n) {
     for (int i = 5; i < INDIVIDUALS; i++) {
         int k = i - 5;
         double y_ref = 54.0 + fmod(k * 47.0, 126.0);
-        int laps = (k % 3 == 2) ? 2 : 1;
         double ry = 14.0 + (k * 7 % 11);
         double phase = fmod(1.72 + k * 2.39996, tau);
-        routes[i] = (Route){extra_types[k % 5], laps, 240 * sx, y_ref * sy,
+        routes[i] = (Route){extra_types[k % 5], solo_laps(i), 240 * sx, y_ref * sy,
                             (220 + (k * 17 % 50)) * sx, ry * sy, phase, 1.55};
     }
     Population pop = current_population();
@@ -455,7 +454,8 @@ static void initial_paths(int n) {
         Route r = {2,
                    2,
                    W / 2.0 + (i % 3 - 1) * 24 + 3 * sin(4 * p + i * 3.7),
-                   shoals[0].y_ref * sy + (i / 3 - 1) * 13 + 4 * sin(5 * p + 2 * i),
+                   shoals[0].y_ref * sy + (i / 3 - (pop.school1 - 1) / 3 * .5) * 13 +
+                       4 * sin(5 * p + 2 * i),
                    rx1,
                    26 * sy,
                    offsets[INDIVIDUALS] + .14 * (i / 3) + .024 * sin(i * 4.),
@@ -483,7 +483,8 @@ static void initial_paths(int n) {
         Route r = {2,
                    2,
                    W / 2.0 + (i % 3 - 1) * 22 + 3 * sin(4 * p + id * 3.1),
-                   shoals[1].y_ref * sy + (i / 3) * 14 - 7 + 4 * sin(5 * p + 2 * id),
+                   shoals[1].y_ref * sy + (i / 3 - (pop.school2 - 1) / 3 * .5) * 14 +
+                       4 * sin(5 * p + 2 * id),
                    rx2,
                    22 * sy,
                    offsets[INDIVIDUALS + 1] + 2.8 + .15 * (i / 3) + .024 * sin(id * 4.),
@@ -510,7 +511,8 @@ static void initial_paths(int n) {
     double side_amp = fmin(1.0, sx);
 #ifdef LIVE
     static const int side_type[MAX_SIDES] = {
-        SIDE_LEFT, SIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT};
+        SIDE_LEFT, SIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT, SIDE_LEFT,
+        SIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT, SIDE_LEFT, SIDE_RIGHT};
     double side_base_x[MAX_SIDES] = {
         left_x + 29 * side_amp * cos(p),
         right_x + 22 * side_amp * cos(2 * p),
@@ -518,6 +520,10 @@ static void initial_paths(int n) {
         W * 0.66 + 30 * cos(2 * p + 1.1),
         W * 0.22 + 26 * cos(p + 4.0),
         W * 0.78 + 26 * cos(2 * p + 3.4),
+        W * 0.50 + 32 * cos(p + 5.2),
+        W * 0.58 + 28 * cos(2 * p + 4.5),
+        W * 0.42 + 30 * cos(p + 1.0),
+        W * 0.88 + 24 * cos(2 * p + 2.2),
     };
     double side_base_y[MAX_SIDES] = {
         92 * sy + 20 * sy * sin(2 * p) + 4 * sin(17 * p),
@@ -526,6 +532,10 @@ static void initial_paths(int n) {
         88 * sy + 20 * sy * cos(3 * p + 0.7) + 3 * sin(14 * p),
         138 * sy + 18 * sy * sin(2 * p + 2.5) + 3 * sin(12 * p),
         68 * sy + 18 * sy * cos(3 * p + 1.9) + 3 * sin(16 * p),
+        62 * sy + 18 * sy * sin(2 * p + 3.6) + 3 * sin(14 * p),
+        142 * sy + 16 * sy * cos(3 * p + 2.8) + 3 * sin(13 * p),
+        148 * sy + 16 * sy * sin(2 * p + 4.4) + 3 * sin(15 * p),
+        150 * sy + 16 * sy * cos(3 * p + 5.1) + 3 * sin(12 * p),
     };
     double side_depth[MAX_SIDES] = {
         .5 + .38 * cos(p),
@@ -534,6 +544,10 @@ static void initial_paths(int n) {
         .5 - .38 * cos(2 * p + 1.1),
         .5 + .38 * cos(p + 4.0),
         .5 - .38 * cos(2 * p + 3.4),
+        .5 + .38 * cos(p + 5.2),
+        .5 - .38 * cos(2 * p + 4.5),
+        .5 + .38 * cos(p + 1.0),
+        .5 - .38 * cos(2 * p + 2.2),
     };
     for (int k = 0; k < MAX_SIDES; k++) {
         double bx = fmax(30.0, fmin(W - 30.0, side_base_x[k] + sides[k].x_shift));
@@ -703,7 +717,7 @@ static void park_reef_after_apex(double p, Population pop) {
     memset(fleeing, 0, sizeof fleeing);
 }
 
-// Keep momentum across the 900-frame scenery boundary. Slowly change cruising
+// Keep momentum across the looping scenery boundary. Slowly change cruising
 // speed so that different fish meet on each pass, without abrupt changes in yaw.
 static void live_paths(int n) {
     static double speed[OFFSETS], target[OFFSETS];
@@ -717,10 +731,10 @@ static void live_paths(int n) {
         lap_start = 0;
         crab_offset = tau * pick(1000) / 1000.;
         turtle_offset = tau * pick(1000) / 1000.;
-        crowd_level = crowd_target = 0.65 + pick(25) * 0.01;
+        crowd_level = crowd_target = 0.40 + pick(11) * 0.01;
         crowd_timer = 30 * (20 + pick(35));
         apex_state = APEX_IDLE;
-        apex_timer = 30 * (180 + pick(240));
+        apex_timer = 30 * 60 * (20 + pick(20));
         apex_shark = (Shark){-500, 0, 0};
         for (int i = 0; i < OFFSETS; i++)
             offsets[i] = tau * pick(10000) / 10000.;
@@ -759,7 +773,7 @@ static void live_paths(int n) {
             last_wh = wh;
         }
         if (--crowd_timer <= 0) {
-            crowd_target = 0.30 + pick(71) * 0.01;
+            crowd_target = 0.30 + pick(26) * 0.01;
             crowd_timer = 30 * (25 + pick(40));
         }
         crowd_level += 0.002 * (crowd_target - crowd_level);
@@ -790,7 +804,7 @@ static void live_paths(int n) {
         } else if (apex_state == APEX_RECOVER) {
             if (--apex_timer <= 0) {
                 apex_state = APEX_IDLE;
-                apex_timer = 30 * (360 + pick(480));
+                apex_timer = 30 * 60 * (30 + pick(30));
             }
         }
 
@@ -809,9 +823,10 @@ static void live_paths(int n) {
             }
         }
     }
+    tick_quiet(apex_state != APEX_IDLE, !started);
     if (n % 150 == 0) {
-        crab_rate = -.003 + pick(3000) * .000001;
-        turtle_rate = -.001 + pick(2000) * .000001;
+        crab_rate = (-.003 + pick(3000) * .000001) / CALM;
+        turtle_rate = (-.001 + pick(2000) * .000001) / CALM;
     }
     crab_offset += crab_rate;
     if (apex_state == APEX_IDLE)
@@ -829,7 +844,7 @@ static void live_paths(int n) {
     double drag = W > REF_W ? (1.0 - sqrt((double)REF_W / W)) * (tau / FRAMES) : 0.0;
     for (int i = 0; i < OFFSETS; i++) {
         if (n % 90 == 0)
-            target[i] = (pick(2001) - 1000) * .000002;
+            target[i] = (pick(2001) - 1000) * .000002 / CALM;
         if (apex_state != APEX_IDLE) {
             double laps = i < INDIVIDUALS ? solo_laps(i) : 2.0;
             offsets[i] = fmod(offsets[i] - laps * (tau / FRAMES) + tau, tau);
@@ -922,7 +937,7 @@ static void live_paths(int n) {
         int t = paths[n][i].route.type;
         int lifting = (t == SIDE_LEFT || t == SIDE_RIGHT) && sides[paths[n][i].id].lift > 0.0;
         if (started && was_active[i] && !lifting)
-            y[i] = previous[i] + fmax(-3, fmin(3, .25 * (y[i] - previous[i])));
+            y[i] = previous[i] + fmax(-1.5, fmin(1.5, .15 * (y[i] - previous[i])));
         prev_x[i] = paths[n][i].pos.x;
         previous[i] = paths[n][i].pos.y = y[i];
         was_active[i] = active_slot[i];

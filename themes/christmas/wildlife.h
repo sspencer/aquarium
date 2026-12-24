@@ -119,18 +119,20 @@ static void tube_sponges(int x, int y, double p) {
 }
 
 static void garden(double p) {
+    if (W >= 620)
+        thicket(140, W - 130, p, 1);
+    eels(p);
     // Red feather fronds at the left, lime curls and round leaves at the right.
-    milfoil(xedge_l(19), floor_y(235), 103, 3*p);
-    sword(xedge_l(14), floor_y(249), 49, 2*p);
-    kelp(xedge_l(103), floor_y(237), 42, 4*p, 0);
+    grow(0, MILFOIL, xedge_l(19), floor_y(235), 103, 3 * p, 1);
+    grow(1, SWORD, xedge_l(14), floor_y(249), 49, 2 * p, 0);
+    grow(2, KELP, xedge_l(103), floor_y(237), 42, 4 * p, 0);
     sand_shadow(xedge_l(116), floor_y(249), 26, 6, .90);
     tube_sponges(xedge_l(116), floor_y(249), p);
-    pennywort(xedge_r(464), floor_y(239), 94, 3*p);
+    grow(3, PENNYWORT, xedge_r(464), floor_y(239), 94, 3 * p, 1);
     sand_shadow(xedge_r(449), floor_y(248), 24, 5, .88);
     fiddleheads(xedge_r(449), floor_y(248), p);
-    kelp(xedge_r(373), floor_y(239), 48, 3*p, 1);
-    if (W >= 620) {
-        kelp(W / 4 + 8, floor_y(244), 46, 3 * p + .6, 1);
+    grow(4, KELP, xedge_r(373), floor_y(239), 48, 3 * p, 1);
+    if (W >= 620 && !clearing(W - W / 4 - 8)) {
         sand_shadow(W - W / 4 - 8, floor_y(249), 22, 5, .85);
         tube_sponges(W - W / 4 - 8, floor_y(249), p + 1.1);
     }

@@ -14,7 +14,10 @@ static long tank_clock;
 #include "jelly.h"
 #include "flounder.h"
 #include "water.h"
+#include "scene.h"
+#include "relics.h"
 #include "plants.h"
+#include "quiet.h"
 #include "reef.h"
 
 static void frame(int n) {
@@ -30,7 +33,9 @@ static void frame(int n) {
     if (HOLIDAY)
         motes = 0;
 #ifdef LIVE
-    long clock = tank_clock = lap_start + n;
+    motes = motes * 3 / 5;
+    tank_clock = lap_start + n;
+    long clock = tank_clock / CALM;
 #else
     long clock = tank_clock = n;
 #endif
@@ -38,7 +43,7 @@ static void frame(int n) {
     shot = n;
     background(event_time(n), p);
     for (int i = 0; i < motes; i++) {
-        int x = margin + (i * 137) % span + drift_x + 4 * sin(3 * p + i);
+        int x = margin + (scene.on ? (int)vary(3000 + i, span) : i * 137 % span) + drift_x + 4 * sin(3 * p + i);
         int y = wh - 1 - (i * 73 + clock / 4) % wh;
         dot(x, y, i % 3 ? 0x66a5ba : 0xdbffff);
         if (i % 13 == 0) {
@@ -49,10 +54,12 @@ static void frame(int n) {
     if (HOLIDAY)
         snowfall(clock, p);
     int streams = W >= 720 ? 4 : W >= 580 ? 3 : 2;
-    int bubbles = streams * 12;
+    int bubbles = streams * (scene.on ? 5 : 12);
     for (int i = 0; i < bubbles; i++) {
         int sx = streams == 2 ? (int)lround((i % 2 ? 302.0 : 132.0) * W / REF_W)
                               : (int)lround((0.18 + 0.64 * (i % streams) / (streams - 1)) * W);
+        if (scene.on)
+            sx = W / 8 + vary(20 + i % streams, W * 3 / 4);
         int x = sx + 8 * sin(6 * p + i) + i % 7;
         int y = wh - 1 - (i * 83 + clock) % wh;
         int r = i % 3 + 1;
@@ -61,6 +68,7 @@ static void frame(int n) {
             tint(x + lround(r * cos(tau * k / (6 * r))), y + lround(r * sin(tau * k / (6 * r))), 0x9cecf0, .8);
         dot(x - r / 2, y - r / 2, 0xf0ffff);
     }
+    plankton(p);
     reef(n, p);
 #ifdef LIVE
     local_light();

@@ -26,7 +26,23 @@ static int right_lantern_x(void) {
     return W < 360 ? (int)lround(372.0 * W / REF_W) : W - 108;
 }
 static int chest_x(void) {
-    return (int)lround(327.0 * W / REF_W);
+    return W < 620 ? (int)lround(327.0 * W / REF_W) : site_x(scene.chest);
+}
+// Lanterns hang on chains of different lengths from run to run.
+static int hang(int k) {
+    return scene.on ? (int)vary(30 + k, 61) - 25 : 0;
+}
+static int middle_lantern(void) {
+    return W >= 740 && (!scene.on || vary(33, 3));
+}
+// Height of an arch opening above its springline, for the style of this run.
+static double arch_rise(int j, int r) {
+    double t = (double)abs(j) / r;
+    if (scene.arches == 1)
+        return r * sqrt(fmax(0, 4 - (1 + t) * (1 + t))); // Pointed.
+    if (scene.arches == 2)
+        return .7 * r * sqrt(1 - pow(t, 6)); // Shouldered.
+    return sqrt(r * r - j * j);
 }
 // A mossy column. One of the pair has lost its top to the ages.
 static void pillar(int x, int broken) {
@@ -281,6 +297,33 @@ static void scenery(void) {
     }
     memcpy(deep, screen, frame_bytes());
     int city = window_count;
+    if (scene.on) {
+        int arch_y = (int)lround(water_y(113));
+        if (arch_y < 60)
+            arch_y = 60;
+        int col_top = arch_y - 8;
+        int col_h = floor_y(230) - col_top;
+        int gap = scene.on ? scene.gap : 115, r = gap / 2;
+        int arches_half = (W / 2 + 120) / gap;
+        for (int i = -arches_half; i <= arches_half; i++) {
+            int x = W / 2 + scene.shift + i * gap;
+            // The last style is a ruin where the crowns of some vaults have crumbled away.
+            int broken = scene.arches == 3 && vary(700 + i, 3) == 0;
+            for (int j = -r; j <= r; j++) {
+                int h = arch_y - arch_rise(j, r);
+                if (broken) {
+                    int block = (j + r) / 6;
+                    double t = fabs(block * 6. / r - 1);
+                    h = lround(h * (.5 + .5 * t * t * t)) - vary(720 + i * 40 + block, 11);
+                }
+                box(x + j, 0, 1, h, 0x112a46);
+                box(x + j, h, 1, 4, 0x19516a);
+            }
+            if (col_h > 0)
+                box(x + r - 10, col_top, 21, col_h, 0x112a46);
+            box(x + r - 14, col_top - 4, 29, 10, 0x193e56);
+        }
+    }
 
     // Nearer the glass: a reef ridge, the wreck and the fallen god.
     for (int x = 0; x < W; x++) {
@@ -305,12 +348,15 @@ static void scenery(void) {
         }
     }
     int lp = left_pillar_x(), rp = right_pillar_x();
-    pillar(lp, 0);
-    pillar(rp, 1);
-    chain(left_lantern_x(), (int)lround(water_y(65)));
-    chain(right_lantern_x(), (int)lround(water_y(83)));
-    if (W >= 740)
-        chain(W / 2, (int)lround(water_y(72)));
+    int ll = left_lantern_x(), rl = right_lantern_x();
+    int lh = (int)lround(water_y(65)), rh = (int)lround(water_y(83));
+    for (int i = 0; i < 2; i++) {
+        int x = i ? rp : lp;
+        pillar(x, i);
+        chain(i ? rl : ll, (i ? rh : lh) + hang(i));
+    }
+    if (middle_lantern())
+        chain(W / 2, (int)lround(water_y(72)) + hang(2));
     // Fallen blocks, half swallowed by the seabed.
     int blocks = 5 + W / 90;
     for (int i = 0; i < blocks; i++) {
@@ -342,11 +388,13 @@ static void scenery(void) {
             box(x - 1, y - 1, 3, 1, 0xa8a8bc);
         }
     }
+    relics(floor_y(231));
     chest(chest_x(), floor_y(222));
     memcpy(backdrop, screen, frame_bytes());
     for (int j = 0; j < H; j++)
         for (int i = 0; i < W; i++)
             *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
+    tint_scene();
     // Forget the city windows that something nearer now covers.
     int kept = 0;
     for (int i = 0; i < window_count; i++)

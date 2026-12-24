@@ -100,6 +100,7 @@ help:
 		'  FRAME=<0-899>             Frame number for make still (default: 450)' \
 		'  STORY=<name>              Open with one story: picture shark juggler feast hook diver' \
 		'                            whale lost race concert parade builders hoops glass lanterns waltz' \
+		'  SCENE_SEED=<seed>         Repeat the live scenery of an earlier run (printed at startup)' \
 		'  SHARK_SEED=<seed>         Reproducible shark timing for default theme' \
 		'' \
 		'Examples:' \

@@ -8,6 +8,10 @@ enum { HOLIDAY = 0 };
 static void next_event(void) {
     schedule_visit();
 }
+static void new_scene(void) {
+    static const double sites[] = {.2, .35, .5, .65, .8};
+    roll_scene(sites, 5, 1);
+}
 #endif
 static void setup(void) {
     scenery();
@@ -21,25 +25,28 @@ static int edge_r(int ref_x) {
 }
 static void background(int n, double p) {
     city_life(tank_clock, p);
+    draw_giant(p);
     draw_shark(patrol(n), p);
     backstage();
     sunlight(p);
-    coral(edge_l(91), floor_y(232), 63, p, 1);
-    coral(edge_r(405), floor_y(234), 71, p + 1, 0);
-    lantern(left_lantern_x(), (int)lround(water_y(75)), 17 * p);
-    lantern(right_lantern_x(), (int)lround(water_y(93)), 19 * p);
-    if (W >= 740)
-        lantern(W / 2, (int)lround(water_y(82)), 15 * p + 1);
+    coral(edge_l(91), floor_y(232), tall(20, 63), p, !scene.flip);
+    coral(edge_r(405), floor_y(234), tall(21, 71), p + 1, scene.flip);
+    lantern(left_lantern_x(), (int)lround(water_y(75)) + hang(0), 17 * p);
+    lantern(right_lantern_x(), (int)lround(water_y(93)) + hang(1), 19 * p);
+    if (middle_lantern())
+        lantern(W / 2, (int)lround(water_y(82)) + hang(2), 15 * p + 1);
 }
 static void foreground(int n, double p) {
-    coral(edge_l(49), floor_y(256), 52, p + .3, 0);
-    coral(edge_r(436), floor_y(253), 47, p + 2, 1);
+    coral(edge_l(49), floor_y(256), tall(22, 52), p + .3, scene.flip);
+    coral(edge_r(436), floor_y(253), tall(23, 47), p + 2, !scene.flip);
     anemone(edge_l(135), floor_y(244), p);
     anemone(edge_r(375), floor_y(242), p + 1);
     if (W >= 660) {
-        coral(135 + (W - REF_W) / 5, floor_y(249), 44, p + 1.1, 1);
+        int left_gap = 135 + (W - REF_W) / 5;
+        if (!clearing(left_gap))
+            coral(left_gap, floor_y(249), 44, p + 1.1, 1);
         int right_gap = (chest_x() + 36 + edge_r(375)) / 2;
-        if (edge_r(375) - (chest_x() + 36) > 100)
+        if (edge_r(375) - (chest_x() + 36) > 100 && !clearing(right_gap))
             anemone(right_gap, floor_y(246), p + 2.2);
     }
     for (int x = 0; x < W; x += 9) {
@@ -108,24 +115,19 @@ static void crab_decor(int n, double p) {
 }
 
 static void garden(double p) {
-    kelp(edge_l(9), floor_y(250), 116, 3 * p, 0);
-    milfoil(edge_l(40), floor_y(240), 92, 3 * p + .2);
-    pennywort(edge_l(67), floor_y(244), 65, 2 * p);
-    sword(edge_l(99), floor_y(254), 48, 3 * p);
-    kelp(edge_l(126), floor_y(248), 30, 4 * p, 0);
-    pennywort(edge_r(458), floor_y(247), 110, 3 * p + 2);
-    kelp(edge_r(431), floor_y(248), 97, 3 * p + 1, 0);
-    milfoil(edge_r(393), floor_y(250), 58, 4 * p);
-    sword(edge_r(453), floor_y(254), 56, 2 * p + 1);
-    sword(edge_l(26), floor_y(257), 41, 3 * p + 2);
-    if (W >= 620) {
-        int lg = 135 + (W - REF_W) / 6;
-        int rg = (chest_x() + 36 + edge_r(393)) / 2;
-        kelp(lg, floor_y(252), 54, 3 * p + .7, 0);
-        sword(lg + 34, floor_y(255), 38, 2 * p + 1.4);
-        milfoil(rg - 12, floor_y(248), 64, 3 * p + 1.8);
-        pennywort(rg + 20, floor_y(250), 52, 2 * p + .5);
-    }
+    if (W >= 620)
+        thicket(130, W - 100, p, 0);
+    eels(p);
+    grow(0, KELP, edge_l(9), floor_y(250), 116, 3 * p, 0);
+    grow(1, MILFOIL, edge_l(40), floor_y(240), 92, 3 * p + .2, 0);
+    grow(2, PENNYWORT, edge_l(67), floor_y(244), 65, 2 * p, 0);
+    grow(3, SWORD, edge_l(99), floor_y(254), 48, 3 * p, 0);
+    grow(4, KELP, edge_l(126), floor_y(248), 30, 4 * p, 0);
+    grow(5, PENNYWORT, edge_r(458), floor_y(247), 110, 3 * p + 2, 0);
+    grow(6, KELP, edge_r(431), floor_y(248), 97, 3 * p + 1, 0);
+    grow(7, MILFOIL, edge_r(393), floor_y(250), 58, 4 * p, 0);
+    grow(8, SWORD, edge_r(453), floor_y(254), 56, 2 * p + 1, 0);
+    grow(9, SWORD, edge_l(26), floor_y(257), 41, 3 * p + 2, 0);
     // Low carpet in the cracks along the stone floor.
     int start_x = edge_l(132), end_x = edge_r(342);
     for (int i = 0; start_x + i * 14 <= end_x; i++) {

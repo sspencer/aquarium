@@ -9,7 +9,7 @@ enum { HOLIDAY = 1 };
 // The crab reaches the parcel after it lands, even when live events pause.
 static double crab_phase(int n, double p) {
     (void)p;
-    return tau * (event_time(n) - 230) / FRAMES;
+    return tau * (event_time(n) - 230 * CALM) / FRAMES;
 }
 static double crab_x(double p) {
     return (W / 2 - 71) + 61 * fmin(1, 1.55 * (1 - cos(p)) / 2);
@@ -17,6 +17,11 @@ static double crab_x(double p) {
 
 #ifdef LIVE
 static void next_event(void) {}
+static void new_scene(void) {
+    // The crab and its parcel need the middle of the floor.
+    static const double sites[] = {.24, .36, .65, .77};
+    roll_scene(sites, 4, 0);
+}
 #endif
 static void setup(void) {
     scenery();
@@ -24,6 +29,7 @@ static void setup(void) {
 static void background(int n, double p) {
     aurora(p);
     twinkle(tank_clock);
+    draw_giant(p);
     sleigh_pass(n, tau * n / FRAMES);
     backstage();
     sunlight(p);
@@ -78,7 +84,7 @@ static void crab_decor(int n, double p) {
     int start = sleigh_x(DROP_FRAME);
     int top = lround(water_y(113)) + lround(9 * sin(3 * release) + 2 * sin(9 * release)) + 20;
     int x = lround(start + (W / 2 + 17 - start) * t + 9 * sin(tau * t));
-    int y = lround(top + (floor_y(242) - top) * t + 65 * ease((n - 840) / 60.));
+    int y = lround(top + (floor_y(242) - top) * t + 65 * ease((n - 840 * CALM) / (60. * CALM)));
     surprise(x, y, lid_height(p), p);
 }
 static void claw_pose(int *x, int *y, double p) {

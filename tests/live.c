@@ -12,13 +12,15 @@ static void check_canvas_sizes(void) {
     canvas_size(0, 0, &cw, &ch);
     assert(cw == REF_W && ch == REF_H);
     canvas_size(1920, 1080, &cw, &ch);
-    assert(cw == 480 && ch == 270);
+    assert(cw == 640 && ch == 360);
+    canvas_size(6016, 3384, &cw, &ch);
+    assert(cw == 752 && ch == 423);
     canvas_size(3440, 1440, &cw, &ch);
-    assert(cw == 688 && ch == 288);
+    assert(cw == 860 && ch == 360);
     canvas_size(3840, 1080, &cw, &ch);
-    assert(cw == 960 && ch == 270);
+    assert(cw == 1280 && ch == 360);
     canvas_size(1080, 1920, &cw, &ch);
-    assert(cw == 270 && ch == 480);
+    assert(cw == 360 && ch == 640);
     for (size_t i = 0; i < sizeof displays / sizeof *displays; i++) {
         int ow = displays[i][0], oh = displays[i][1];
         canvas_size(ow, oh, &cw, &ch);
@@ -50,6 +52,8 @@ static void check_creatures_cli(void) {
     Population base_wide = plan_population(960, 240, CREATURES_AUTO, 0);
     assert(base_wide.total > base_std.total);
     assert(base_wide.solo > base_std.solo);
+    Population tall = plan_population(480, 540, CREATURES_AUTO, 0);
+    assert(tall.solo > base_std.solo && tall.school1 > base_std.school1);
 
     Population bumped = plan_population(480, 270, CREATURES_DELTA, 6);
     assert(bumped.total == base_std.total + 6);
@@ -86,6 +90,50 @@ static void check_live_sprites(void) {
     }
 }
 
+static unsigned backdrop_hash(int w, int h) {
+    assert(resize_canvas(w, h));
+    seed = scene.seed;
+    scenery();
+    unsigned hash = 2166136261u;
+    for (size_t i = 0; i < frame_bytes(); i++)
+        hash = (hash ^ backdrop[i]) * 16777619u;
+    return hash;
+}
+
+// Runs differ from each other, but resizing keeps the layout of the current one.
+static void check_scenes(void) {
+    unsigned last = 0;
+    for (int run = 0; run < 12; run++) {
+        seed = 1000 + run;
+        new_scene();
+        const double sites[] = {scene.chest, scene.eels, scene.relic[0], scene.relic[1]};
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < i; j++)
+                assert(!sites[i] || !sites[j] || fabs(sites[i] - sites[j]) > .1);
+        assert(scene.kind[0] != scene.kind[1]);
+        unsigned wide = backdrop_hash(752, 423);
+        backdrop_hash(360, 640);
+        frame(run);
+        assert(backdrop_hash(752, 423) == wide && wide != last);
+        last = wide;
+        giant.timer = 0;
+        giant.kind = run % 3;
+        giant.dir = run % 2 ? 1 : -1;
+        giant.x = W * run / 11.;
+        giant.y = water_y(110);
+        frame(run * 149);
+    }
+    // A visitor crosses at a crawl, leaves and rests.
+    int crossing = 0;
+    while (!giant.timer) {
+        double x = giant.x;
+        tick_quiet(0, 0);
+        assert(fabs(giant.x - x) < 1);
+        crossing++;
+    }
+    assert(crossing < 30 * 120 && overcast == 0);
+}
+
 int main(void) {
     check_canvas_sizes();
     check_creatures_cli();
@@ -106,7 +154,7 @@ int main(void) {
     }
     for (int hour = 0; hour <= 24; hour++) {
         dot(0, 0, 0x646464);
-        daylight(hour);
+        set_daylight(hour);
         if (hour == 0 || hour == 24)
             assert(screen[0] == 48 && screen[2] == 90);
         if (hour == 12)
@@ -120,8 +168,11 @@ int main(void) {
     int flounder_peeks = 0, flounder_glances = 0;
     int min_active = COUNT, max_active = 0;
     int shown[STORIES] = {0}, stories_seen = 0, waltzes = 0, thoughts = 0, last_story = -1;
-    for (int tick = 0; tick < 18000; tick++) {
+    for (int tick = 0; tick < 36000; tick++) {
         int n = tick % FRAMES;
+        // The foreground shark is too rare to wait for.
+        if (tick == 9000)
+            apex_timer = 0;
         Visitor old[INDIVIDUALS];
         Shoal old_shoals[2];
         SideState old_sides[MAX_SIDES];
@@ -211,6 +262,7 @@ int main(void) {
     // including creature count bumps and subtractions.
     static const int live_sizes[][4] = {
         {960, 270, CREATURES_AUTO, 0},
+        {752, 423, CREATURES_AUTO, 0},
         {960, 240, CREATURES_DELTA, 8},
         {688, 288, CREATURES_DELTA, -5},
         {270, 480, CREATURES_EXACT, 14},
@@ -242,14 +294,15 @@ int main(void) {
             if (tick % 151 == 0)
                 frame(n);
         }
-        assert(wide_changes > 5);
+        assert(wide_changes > ind);
     }
     creature_mode = CREATURES_AUTO;
     creature_arg = 0;
+    check_scenes();
     free_canvas();
-    printf("10 simulated minutes: %d species + %d recolor arrivals, %d shoal + %d side swaps, "
+    printf("20 simulated minutes: %d species + %d recolor arrivals, %d shoal + %d side swaps, "
            "active %d..%d, %d events, %d/%d stories, %d waltzes, %d thoughts "
-           "(+ 4 live resize modes)\n",
+           "(+ 5 live resize modes)\n",
            changes, color_only, shoal_changes, side_changes, min_active, max_active, events, stories_seen, STORIES,
            waltzes, thoughts);
 }
