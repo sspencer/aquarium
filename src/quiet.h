@@ -137,8 +137,6 @@ static void eels(double p) {
 // Faint sparks brighten and fade in place instead of streaming past.
 static void plankton(double p) {
     static const Color hues[] = {0x143c3c, 0x34205a, 0x18442a, 0x1a3264, 0x4a3418};
-    if (!scene.on)
-        return;
     int count = lround(16. * W * H / (REF_W * REF_H));
     for (int i = 0; i < count; i++) {
         double pulse = sin((2 + i % 3) * p + i * 2.4);
@@ -161,15 +159,18 @@ static void tick_quiet(int threat, int first) {
     eels_out += (goal < eels_out ? .07 : .008) * (goal - eels_out);
     if (first) {
         giant.timer = 30 * (12 + pick(35));
-    } else if (giant.timer) {
+    } else if (giant.timer && !threat) {
         if (--giant.timer == 0) {
             giant.kind = pick(3);
             giant.dir = pick(2) ? 1 : -1;
             giant.x = giant.dir > 0 ? -GIANT_REACH : W + GIANT_REACH;
             giant.y = water_y(92 + pick(42));
         }
-    } else {
-        giant.x += giant.dir * .42 * fmax(1, W / 752.);
+    } else if (!giant.timer) {
+        double step = .42 * fmax(1, W / 752.);
+        if (threat && giant.kind == SHOAL)
+            step = (W + 2. * GIANT_REACH) / 85;
+        giant.x += giant.dir * step;
         if (giant.x < -GIANT_REACH - 1 || giant.x > W + GIANT_REACH + 1)
             giant.timer = 30 * (45 + pick(90));
     }

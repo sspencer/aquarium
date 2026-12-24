@@ -4,25 +4,14 @@ static int xedge_l(int ref_x) {
 static int xedge_r(int ref_x) {
     return W < 360 ? (int)lround((double)ref_x * W / REF_W) : W - (REF_W - ref_x);
 }
-static void overlay_piers(void) {
-    int y0 = (int)lround(water_y(36));
-    if (y0 < 0)
-        y0 = 0;
-    int y1 = floor_y(243);
-    if (y1 > H)
-        y1 = H;
-    for (int j = y0; j < y1; j++)
-        for (int side = 0; side < 2; side++) {
-            int x = side ? W - 24 : 24;
-            for (int i = x - 15; i <= x + 15; i++)
-                if ((unsigned)i < (unsigned)W && *mask_px(front_mask, i, j))
-                    memcpy(px(screen, i, j), px(backdrop, i, j), 3);
-        }
+static int pier_x(int side) {
+    int inset = 18 + vary(4400 + side, W < 360 ? 14 : 32);
+    return side ? W - inset : inset;
 }
 // Peppermint one run, spearmint the next.
 static void pier(int x, int y, int r, int base, double haze) {
     Color candy = scene.flip ? 0x16a567 : 0xf03656, shine = scene.flip ? 0x7be8a4 : 0xff8996;
-    y += scene.on ? (int)vary(30 + x * 8 / W, 51) - 20 : 0;
+    y += (int)vary(30 + x * 8 / W, 51) - 20;
     for (int j = y; j < base; j++)
         for (int i = -r; i <= r; i++) {
             double u = i / (double)r;
@@ -66,15 +55,31 @@ static void scenery(void) {
     ensure_canvas();
     double sy_light = (double)REF_H / H;
     double sx_light = (double)REF_W / W;
-    double center_light = 215. * W / REF_W;
+    double center_light = site_x(.25 + .01 * vary(4300, 51));
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {
             double light = exp(-y * .013 * sy_light) * (.72 + .28 * cos((x - center_light) * .013 * sx_light));
             int r = 2 + 16 * light, g = 17 + 167 * light, b = 43 + 146 * light;
             dot(x, y, (r << 16) | (g << 8) | b);
         }
+    // A distant forest of tiered firs on rolling ridges, seen through the weeds.
+    for (int layer = 0; layer < 2; layer++) {
+        Color pine = layer ? 0x08344a : 0x0a435a;
+        double phase = pick(63) * .1;
+        for (int x = 0; x < W; x += 16 + pick(32)) {
+            int y = lround(water_y(158 + 25 * layer + 20 * sin(x * .022 + phase)));
+            int h = lround(water_y(32 + pick(56)));
+            box(x - 24, y, 48, floor_y(220) - y, pine);
+            for (int j = 0; j < h; j++) {
+                int r = (j + 2 * (j % (h / 4 + 1))) / 6;
+                box(x - r, y - h + j, 2 * r + 1, 1, pine);
+                if (r > 3 && !pick(10))
+                    dot(x + pick(2 * r) - r, y - h + j, 0x639c96);
+            }
+        }
+    }
     // Two layers of long ribbon weeds receding into the water.
-    int weeds = (int)lround(80.0 * W / REF_W);
+    int weeds = (int)lround((48.0 + vary(4301, 62)) * W / REF_W);
     int quarter = W > 4 ? W / 4 : 1;
     int weed_base = floor_y(220);
     for (int layer = 0; layer < 2; layer++)
@@ -126,7 +131,7 @@ static void scenery(void) {
             double edge = (x - W / 2.) / (W / 2.);
             submerged(px(screen, x, y), .68 * distance * distance + .22 * edge * edge);
         }
-    int bp_l = xedge_l(110), bp_r = xedge_r(376);
+    int bp_l = xedge_l(90 + vary(4420, 50)), bp_r = xedge_r(390 - vary(4421, 50));
     sand_shadow(bp_l - 3, floor_y(224), 25, 6, .77);
     sand_shadow(bp_r + 3, floor_y(224), 25, 6, .77);
     sand_shadow(xedge_l(72), floor_y(243), 88, 18, .75);
@@ -139,16 +144,10 @@ static void scenery(void) {
     pier(bp_l, (int)lround(water_y(110)), 6, floor_y(225), .38);
     pier(bp_r, (int)lround(water_y(95)), 6, floor_y(225), .38);
     memcpy(backdrop, screen, frame_bytes());
-    pier(24, (int)lround(water_y(61)), 9, floor_y(243), .04);
-    pier(W - 24, (int)lround(water_y(64)), 9, floor_y(243), .04);
-    for (int j = 0; j < H; j++)
-        for (int i = 0; i < W; i++)
-            *mask_px(front_mask, i, j) = memcmp(px(backdrop, i, j), px(screen, i, j), 3) != 0;
-    memcpy(backdrop, screen, frame_bytes());
-    for (int j = 0; j < H; j++)
-        for (int i = 0; i < W; i++)
-            *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
-    tint_scene();
+    pier(pier_x(0), (int)lround(water_y(61)), 9, floor_y(243), .04);
+    pier(pier_x(1), (int)lround(water_y(64)), 9, floor_y(243), .04);
+    mark_piers();
+    finish_scene();
 }
 static void ripples(double p) {
     int count = (int)lround(130.0 * W / REF_W);

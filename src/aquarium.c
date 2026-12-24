@@ -39,7 +39,7 @@ static void frame(int n) {
     memcpy(screen, backdrop, frame_bytes());
     background(event_time(n), p);
     for (int i = 0; i < motes; i++) {
-        int x = margin + (scene.on ? vary(3000 + i, span) : i * 137 % span) + drift_x + 4 * sin(3 * p + i);
+        int x = margin + (int)vary(3000 + i, span) + drift_x + 4 * sin(3 * p + i);
         int y = (i * 73 + wrap - sink) % wh;
         dot(x, y, i % 3 ? 0x66a5ba : 0xdbffff);
         if (i % 13 == 0) {
@@ -48,12 +48,9 @@ static void frame(int n) {
         }
     }
     int streams = W >= 720 ? 4 : W >= 580 ? 3 : 2;
-    int bubbles = streams * (scene.on ? 5 : 12);
+    int bubbles = streams * 5;
     for (int i = 0; i < bubbles; i++) {
-        int sx = streams == 2 ? (int)lround((i % 2 ? 302.0 : 132.0) * W / REF_W)
-                              : (int)lround((0.18 + 0.64 * (i % streams) / (streams - 1)) * W);
-        if (scene.on)
-            sx = W / 8 + vary(20 + i % streams, W * 3 / 4);
+        int sx = W / 8 + vary(20 + i % streams, W * 3 / 4);
         int x = sx + 8 * sin(6 * p + i) + i % 7;
         int y = (i * 83 + wrap - rise) % wh;
         int r = i % 3 + 1;
@@ -80,6 +77,9 @@ int main(int argc, char **argv) {
         start = (int)value;
         end = start + 1;
     }
+    struct timespec now = {0};
+    timespec_get(&now, TIME_UTC);
+    seed = (unsigned)(now.tv_sec ^ now.tv_nsec);
     setup();
     plan_paths();
     smooth_paths();

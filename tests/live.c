@@ -134,6 +134,60 @@ static void check_scenes(void) {
     assert(crossing < 30 * 120 && overcast == 0);
 }
 
+static void check_attacks(void) {
+    int tick = 0, chased = 0, hidden = 0;
+    // Exercise opposite directions and both outcomes regardless of earlier draws.
+    for (int visit = 0; visit < 2; visit++) {
+        // Give the reef time to repopulate between attacks.
+        for (int wait = 0; wait < 450 || meal_age >= 0; wait++)
+            live_paths(tick++ % FRAMES);
+        seed = visit ? 13 : 2;
+        start_apex_shark(current_population());
+        int visible = 0, approach = 0, scatter = 0;
+        while (apex_state != APEX_IDLE) {
+            live_paths(tick++ % FRAMES);
+            assert(meal_age < 0);
+            if (!apex_shark.d)
+                continue;
+            if (apex_state == APEX_APPROACH || apex_state == APEX_SCATTER) {
+                for (int i = 0; i < COUNT; i++) {
+                    Swimmer fish = paths[(tick - 1) % FRAMES][i];
+                    if (!active_slot[i] || fish.route.type >= TURTLE ||
+                        fish.pos.x < 0 || fish.pos.x >= W)
+                        continue;
+                    if (apex_state == APEX_APPROACH && shark_reach() > 24) {
+                        assert(!fish.rush_dir);
+                        approach++;
+                    }
+                    if (fish.rush_dir && shark_reach() > .20 * W)
+                        scatter++;
+                }
+                continue;
+            }
+            for (int i = 0; i < COUNT; i++)
+                if (active_slot[i]) {
+                    assert(i < pursuers);
+                    Swimmer fish = paths[(tick - 1) % FRAMES][i];
+                    assert(fish.rush_dir == apex_dir);
+                    assert((apex_x - fish.pos.x) * apex_dir > 100);
+                    visible++;
+                }
+        }
+        assert(approach && scatter);
+        if (pursuers) {
+            assert(visible > 0);
+            chased++;
+        } else {
+            assert(!visible);
+            hidden++;
+        }
+    }
+    assert(chased && hidden);
+    // The resize simulation below picks up at frame zero of the next cycle.
+    while (tick % FRAMES)
+        live_paths(tick++ % FRAMES);
+}
+
 int main(void) {
     check_canvas_sizes();
     check_creatures_cli();
@@ -167,6 +221,7 @@ int main(void) {
     int apex_frames = 0, apex_empty = 0, apex_recovered = 0;
     int flounder_peeks = 0, flounder_glances = 0;
     int min_active = COUNT, max_active = 0;
+    int drops = 0, bites = 0, meals = 0;
     for (int tick = 0; tick < 36000; tick++) {
         int n = tick % FRAMES;
         // The foreground shark is too rare to wait for.
@@ -179,14 +234,31 @@ int main(void) {
         memcpy(old, visitors, sizeof old);
         memcpy(old_shoals, shoals, sizeof old_shoals);
         memcpy(old_sides, sides, sizeof old_sides);
+        int old_age = meal_age;
         live_paths(n);
+        if (meal_age == 0) {
+            drops++;
+            for (int i = 0; i < COUNT; i++)
+                assert((flakes[i].bite > 0) == (active_slot[i] && eats_flakes(&paths[n][i])));
+        }
+        if (meal_age >= 0) {
+            assert(apex_state == APEX_IDLE);
+            for (int i = 0; i < COUNT; i++)
+                if (flakes[i].bite && flakes[i].bite == meal_age) {
+                    assert(active_slot[i] && paths[n][i].rush_dir == flakes[i].dir);
+                    bites++;
+                }
+        } else if (old_age >= 0) {
+            assert(digestion == DIGEST_TIME - 1);
+            meals++;
+        }
         if (tick) {
             if (old_flounder.state == 0 && flounder.state == 1)
                 flounder_peeks++;
             if (flounder.state == 2 &&
                 (flounder.look_x != old_flounder.look_x || flounder.look_y != old_flounder.look_y))
                 flounder_glances++;
-            if (apex_shark.d)
+            if (apex_state == APEX_SWIM)
                 assert(flounder.lift == 0.0);
         }
         if (event_frame == 1)
@@ -238,11 +310,14 @@ int main(void) {
         if (tick % 37 == 0)
             frame(n);
     }
+    assert(drops >= 5 && meals >= drops - 1 && bites > drops);
     assert(events > 2 && events < 15 && changes > 50);
     assert(color_only > 5 && shoal_changes > 2 && side_changes > 2);
     assert(max_active - min_active >= 6);
     assert(apex_frames > 120 && apex_empty && apex_recovered);
     assert(flounder_peeks >= 5 && flounder_glances >= 15);
+
+    check_attacks();
 
     // Simulate live resizing across ultrawide, wide-short, and portrait screens,
     // including creature count bumps and subtractions.

@@ -40,7 +40,9 @@ A preview is a silent 30-second H.264 MP4 at 1920×1080, 30 fps, YUV 4:2:0.
 FFmpeg scales the 480×270 artwork by four with nearest-neighbor sampling.
 Stills accept frame numbers 0–899 and write a PNG named for the theme.
 Each export replaces that theme's previous output of the same type.
-The current planner covers one 900-frame cycle.
+Each 900-frame cycle includes a feeding at a random time. To match a still
+to a video, reuse the printed `SCENE_SEED` and, in the default tank,
+`SHARK_SEED` for both commands.
 
 ## App and screensaver
 
@@ -61,10 +63,12 @@ ultrawide, wide-short, 16:10, and portrait screens) with crisp nearest-neighbor
 scaling and no letterboxing, and re-adapt automatically if the window is resized
 or moved to another monitor. Larger canvases get more fish, jellyfish and plants.
 
-Every start builds a different tank: the plants, coral, arches or pillars, water
-color and sunken relics (a wreck, an anchor, a stone head and others) all change.
-Canvases narrower than 620 pixels have no room for relics. The app prints
-its `SCENE_SEED`; set it to get the same scenery again:
+Each run and export gets a new layout. Look for ruined terraces behind
+the vaults or a distant forest behind the Christmas reef. Fish swim on
+both sides of the pillars, plants and foreground decorations. The colors,
+spacing and heights change between runs. Wider tanks (620 pixels or more)
+also have room for sunken relics. Resizing keeps the same scene seed.
+To revisit a layout, use the `SCENE_SEED` printed at startup.
 
 ```sh
 SCENE_SEED=1234 make live
@@ -76,13 +80,22 @@ Video and still exports remain fixed at 480×270 scaled to 1920×1080.
 
 Both modes use the local clock to shift from pale dawn through turquoise
 midday and amber dusk to moonlit blue. Stills and videos keep fixed lighting.
-Live mode runs at half the pace of the videos. The current reverses over a
-minute, carrying jellyfish and particles with it. A whale, a manta ray or a
+Live scenery runs at half the pace of the videos. The current reverses over
+a minute, carrying jellyfish and particles with it. A whale, a manta ray or a
 distant shoal drifts by far behind the tank every few minutes, and a colony of
 garden eels sways in the sand until the big foreground shark sends it into hiding.
-That shark appears about once or twice an hour. Watch for glowing plankton behind fish tails, schools splitting around
-a passing shark, a pair of seahorses spiraling up from the plants, and a
-hermit crab trading shells on the sand.
+That shark appears about once or twice an hour. Sometimes a small school
+doubles back to chase it out. Other times the fish stay hidden until the
+shark clears the screen.
+
+Watch for glowing plankton behind fish tails, schools splitting around
+a background shark, a pair of seahorses spiraling up from the plants, and
+a hermit crab trading shells on the sand.
+
+The first feeding usually starts 10–30 seconds into a live run. Watch the
+fish race up to catch drifting flakes, then slow down as they digest and
+gradually regain their cruising speed. After they regroup, the next drop
+comes 50–120 seconds later. Feedings wait for foreground shark visits to end.
 
 The app requests idle inhibition while running. This can delay automatic
 locking, so quit before leaving the computer. The screensaver allows idle

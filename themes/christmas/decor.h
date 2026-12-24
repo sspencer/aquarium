@@ -23,20 +23,20 @@ static void bulb(int x, int y, int i, double p) {
     dot(x - 1, y - 1, 0xffffff);
 }
 static void garland(double p) {
-    int swags = (int)lround(W / 120.0);
+    int swags = (int)lround(W / (95.0 + vary(4200, 61)));
     if (swags < 2)
         swags = 2;
     double swag_w = (double)W / swags;
     for (int x = 0; x < W; x++) {
         double t = fmod(x, swag_w) / swag_w;
-        int y = lround(4 + 52 * t * (1 - t));
+        int y = lround(4 + (32 + vary(4201, 46)) * t * (1 - t));
         box(x, y - 2, 1, 5, 0x052531);
         box(x, y - 1, 1, 2 + x % 3, 0x107552);
         if (x % 4 < 2)
             box(x, y - 2, 1, 2, 0x51bd79);
         if (x % 12 == 6) {
             box(x, y + 2, 1, 4, INK);
-            bulb(x, y + 7, x / 12, p);
+            bulb(x, y + 7, x / 12 + vary(4202, 5), p);
         }
     }
     for (int i = 1; i < swags; i++) {
@@ -116,17 +116,13 @@ static void holly_bush(int x, int y, double p) {
         dot(u - 1, v - 1, 0xffddaa);
     }
 }
-static void parcel(int x, int y, int w, Color paper, Color ribbon) {
+static void parcel(int x, int y, int w) {
     static const Color wraps[][2] = {{0xc51a41, 0xffcf44}, {0x098b79, 0xfff2cd}, {0xffaf2c, 0xc91b43},
                                      {0x8341ae, 0xffda56}, {0x2f72d9, 0xf2f8ff}, {0xe03a86, 0xfff7fb}};
-    if (scene.on) {
-        const Color *wrap = wraps[vary(800 + x, 6)];
-        paper = wrap[0];
-        ribbon = wrap[1];
-        w += (int)vary(900 + x, 5) - 2;
-    }
+    const Color *wrap = wraps[vary(800 + x, 6)];
+    w += (int)vary(900 + x, 5) - 2;
     sand_shadow(x, y + 1, w, 5, .92);
-    gift(x, y, w, paper, ribbon);
+    gift(x, y, w, wrap[0], wrap[1]);
 }
 
 static void holiday_reef(double p) {
@@ -134,20 +130,20 @@ static void holiday_reef(double p) {
     tree(xedge_r(412), floor_y(242), tall(21, scene.flip ? 116 : 84), p + .8);
     holly_bush(xedge_l(26), floor_y(224), p);
     // Stagger two clusters beneath the boughs, leaving the stands visible.
-    parcel(xedge_l(46), floor_y(244), 18, 0xc51a41, 0xffcf44);
-    parcel(xedge_l(88), floor_y(245), 14, 0x098b79, 0xfff2cd);
-    parcel(xedge_l(54), floor_y(251), 11, 0xffaf2c, 0xc91b43);
-    parcel(xedge_r(394), floor_y(245), 14, 0x10a78c, 0xffdf56);
-    parcel(xedge_r(432), floor_y(245), 17, 0xe73045, 0xffedb6);
-    parcel(xedge_r(423), floor_y(252), 11, 0x8341ae, 0xffda56);
+    parcel(xedge_l(46), floor_y(244), 18);
+    parcel(xedge_l(88), floor_y(245), 14);
+    parcel(xedge_l(54), floor_y(251), 11);
+    parcel(xedge_r(394), floor_y(245), 14);
+    parcel(xedge_r(432), floor_y(245), 17);
+    parcel(xedge_r(423), floor_y(252), 11);
     if (W >= 720) {
         if (!clearing(W / 4 + 43)) {
             holly_bush(W / 4 + 35, floor_y(236), p + 1.2);
-            parcel(W / 4 + 52, floor_y(249), 12, 0x1ea46c, 0xffef97);
+            parcel(W / 4 + 52, floor_y(249), 12);
         }
         if (!clearing(W - W / 4 - 43)) {
             holly_bush(W - W / 4 - 35, floor_y(237), p + 2.1);
-            parcel(W - W / 4 - 52, floor_y(249), 13, 0xe73045, 0xffdf56);
+            parcel(W - W / 4 - 52, floor_y(249), 13);
         }
     }
 }

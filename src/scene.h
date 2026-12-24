@@ -1,6 +1,8 @@
-// Each live run rolls its own tank. Exports leave `on` at zero and keep the fixed layout.
+#include <time.h>
+
+// One layout per run, shared by stills, movies and live tanks.
 static struct {
-    int on, flip, mood, flora, arches, gap, shift, kind[2];
+    int flip, mood, flora, arches, gap, shift, kind[2];
     unsigned seed;
     double chest, eels, relic[2]; // Fractions of the width. Zero means absent.
 } scene = {.seed = 42, .chest = 327. / REF_W};
@@ -26,10 +28,9 @@ static int clearing(int x) {
 }
 
 static int tall(unsigned k, int h) {
-    return scene.on ? h * (70 + (int)vary(k + 500, 56)) / 100 : h;
+    return h * (65 + (int)vary(k + 500, 71)) / 100;
 }
 
-#ifdef LIVE
 // Deal the open floor sites to a chest, up to two relics and an eel colony.
 static void roll_scene(const double *sites, int n, int chest) {
     double deal[8] = {0};
@@ -42,7 +43,6 @@ static void roll_scene(const double *sites, int n, int chest) {
         deal[i] = deal[j];
         deal[j] = sites[i];
     }
-    scene.on = 1;
     scene.flip = pick(2);
     scene.mood = pick(5);
     scene.flora = pick(4);
@@ -57,17 +57,40 @@ static void roll_scene(const double *sites, int n, int chest) {
     scene.kind[1] = (scene.kind[0] + 1 + pick(5)) % 6;
     seed = scene.seed;
 }
-#endif
 
 // Wash the water and stonework in the run's color mood. Residents keep their own colors.
 static void tint_scene(void) {
     static const double moods[][3] = {
         {1, 1, 1}, {1.4, .87, 1.08}, {.93, 1.1, .88}, {.85, .92, 1.24}, {1.3, 1, .9}};
-    if (!scene.on)
-        return;
     for (size_t i = 0; i < frame_bytes(); i++) {
         double gain = moods[scene.mood][i % 3];
         deep[i] = fmin(255, deep[i] * gain);
         backdrop[i] = fmin(255, backdrop[i] * gain);
     }
+}
+
+// Save just the stone or candy columns between the far and near swimmers.
+// Each theme snapshots the scene immediately before adding these two columns.
+static int pier_x(int side);
+static void mark_piers(void) {
+    for (size_t i = 0; i < mask_bytes(); i++)
+        front_mask[i] = memcmp(backdrop + 3 * i, screen + 3 * i, 3) != 0;
+}
+
+static void overlay_piers(void) {
+    for (int side = 0; side < 2; side++) {
+        int x = pier_x(side);
+        int left = x < 22 ? 0 : x - 22, right = x + 22 > W ? W : x + 22;
+        for (int j = 0; j < H; j++)
+            for (int i = left; i < right; i++)
+                if (*mask_px(front_mask, i, j))
+                    memcpy(px(screen, i, j), px(backdrop, i, j), 3);
+    }
+}
+
+static void finish_scene(void) {
+    memcpy(backdrop, screen, frame_bytes());
+    for (size_t i = 0; i < mask_bytes(); i++)
+        opening[i] = memcmp(deep + 3 * i, screen + 3 * i, 3) == 0;
+    tint_scene();
 }

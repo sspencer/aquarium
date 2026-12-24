@@ -74,7 +74,7 @@ static void seahorse(int x, int y, int d, int pink, double p) {
     dot(x + d * 6, y - 20, 0xffffff);
 }
 
-static void seahorses(double p) {
+static void seahorses(double p, double out) {
     double turn = ease((p / tau - .24) / .55);
     double lift = .5 - .5 * cos(tau * turn);
     int cx = W * 3 / 4, base = floor_y(239), h = fmin(60, H / 4);
@@ -95,6 +95,7 @@ static void seahorses(double p) {
         int s = (i == 0) == (sin(a) > 0) ? -1 : 1;
         int x = cx + sway + s * lround(16 * cos(a));
         int y = base - h - lround(lift * fmin(82, H / 3) + s * 14 * sin(a));
+        y += lround((H + 30 - y) * (1 - out));
         seahorse(x, y, cos(a) < 0 ? s : -s, s > 0, p + s);
     }
 }

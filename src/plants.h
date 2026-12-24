@@ -68,10 +68,10 @@ static void plant(int kind, int x, int y, int h, double sway, int red) {
         pennywort(x, y, h, sway);
 }
 // Rooted beside the walls. Each run draws its own kind and height for the spot.
-static void grow(int spot, int kind, int x, int y, int h, double sway, int red) {
-    if (scene.on)
-        kind = vary(600 + spot, PLANTS);
-    plant(kind, x, y, tall(spot, h), sway, red);
+static void grow(int spot, int x, int y, int h, double sway, int red) {
+    int kind = vary(600 + spot, PLANTS);
+    x += (int)vary(4000 + spot, 23) - 11;
+    plant(kind, x, y, tall(spot, h), sway + vary(4100 + spot, 60) * .1, red);
 }
 // Fill the open floor of a wide tank with groves, taller toward the walls. Each run
 // favors two kinds of plant and leaves its own patches of bare floor.
