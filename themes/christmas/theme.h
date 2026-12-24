@@ -17,13 +17,14 @@ static double crab_x(double p) {
 
 #ifdef LIVE
 static void next_event(void) {}
+#endif
 static void new_scene(void) {
     // The crab and its parcel need the middle of the floor.
     static const double sites[] = {.24, .36, .65, .77};
     roll_scene(sites, 4, 0);
 }
-#endif
 static void setup(void) {
+    new_scene();
     scenery();
 }
 static void background(int n, double p) {

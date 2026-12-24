@@ -76,7 +76,6 @@ static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int s
     if (!resize_canvas(cw, ch))
         return 1;
     seed = (unsigned)SDL_GetPerformanceCounter() ^ (unsigned)SDL_GetTicksNS();
-    new_scene();
     setup();
     SDL_Texture *texture = make_texture(renderer, W, H);
     if (!texture)

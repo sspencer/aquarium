@@ -8,12 +8,13 @@ enum { HOLIDAY = 0 };
 static void next_event(void) {
     schedule_visit();
 }
+#endif
 static void new_scene(void) {
     static const double sites[] = {.2, .35, .5, .65, .8};
     roll_scene(sites, 5, 1);
 }
-#endif
 static void setup(void) {
+    new_scene();
     scenery();
     schedule_visit();
 }
@@ -63,8 +64,6 @@ static void foreground(int n, double p) {
             box(x, y - r, 1, r * 2 + 1, 0xffffff);
         }
     }
-}
-static void overlay_piers(void) {
 }
 static double crab_phase(int n, double p) {
     (void)n;
@@ -118,16 +117,16 @@ static void garden(double p) {
     if (W >= 620)
         thicket(130, W - 100, p, 0);
     eels(p);
-    grow(0, KELP, edge_l(9), floor_y(250), 116, 3 * p, 0);
-    grow(1, MILFOIL, edge_l(40), floor_y(240), 92, 3 * p + .2, 0);
-    grow(2, PENNYWORT, edge_l(67), floor_y(244), 65, 2 * p, 0);
-    grow(3, SWORD, edge_l(99), floor_y(254), 48, 3 * p, 0);
-    grow(4, KELP, edge_l(126), floor_y(248), 30, 4 * p, 0);
-    grow(5, PENNYWORT, edge_r(458), floor_y(247), 110, 3 * p + 2, 0);
-    grow(6, KELP, edge_r(431), floor_y(248), 97, 3 * p + 1, 0);
-    grow(7, MILFOIL, edge_r(393), floor_y(250), 58, 4 * p, 0);
-    grow(8, SWORD, edge_r(453), floor_y(254), 56, 2 * p + 1, 0);
-    grow(9, SWORD, edge_l(26), floor_y(257), 41, 3 * p + 2, 0);
+    grow(0, edge_l(9), floor_y(250), 116, 3 * p, 0);
+    grow(1, edge_l(40), floor_y(240), 92, 3 * p + .2, 0);
+    grow(2, edge_l(67), floor_y(244), 65, 2 * p, 0);
+    grow(3, edge_l(99), floor_y(254), 48, 3 * p, 0);
+    grow(4, edge_l(126), floor_y(248), 30, 4 * p, 0);
+    grow(5, edge_r(458), floor_y(247), 110, 3 * p + 2, 0);
+    grow(6, edge_r(431), floor_y(248), 97, 3 * p + 1, 0);
+    grow(7, edge_r(393), floor_y(250), 58, 4 * p, 0);
+    grow(8, edge_r(453), floor_y(254), 56, 2 * p + 1, 0);
+    grow(9, edge_l(26), floor_y(257), 41, 3 * p + 2, 0);
     // Low carpet in the cracks along the stone floor.
     int start_x = edge_l(132), end_x = edge_r(342);
     for (int i = 0; start_x + i * 14 <= end_x; i++) {
@@ -141,6 +140,11 @@ static void garden(double p) {
             dot(u, y - h, 0xb2d95d);
         }
     }
+}
+
+static int side_is_fish(int kind) {
+    (void)kind;
+    return 0;
 }
 
 static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {

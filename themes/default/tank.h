@@ -13,27 +13,25 @@ static void stone(int x, int y, int w, int h, int lit) {
             dot(u + j / 2, y + j, INK);
     }
 }
-static int left_pillar_x(void) {
-    return W < 360 ? (int)lround(66.0 * W / REF_W) : 66;
-}
-static int right_pillar_x(void) {
-    return W < 360 ? (int)lround(413.0 * W / REF_W) : W - 67;
+static int pier_x(int side) {
+    int inset = (int)lround((50 + vary(4400 + side, 39)) * fmin(1, W / 420.));
+    return side ? W - inset : inset;
 }
 static int left_lantern_x(void) {
-    return W < 360 ? (int)lround(107.0 * W / REF_W) : 107;
+    return pier_x(0) + lround((32 + vary(4410, 30)) * fmin(1, W / 420.));
 }
 static int right_lantern_x(void) {
-    return W < 360 ? (int)lround(372.0 * W / REF_W) : W - 108;
+    return pier_x(1) - lround((32 + vary(4411, 30)) * fmin(1, W / 420.));
 }
 static int chest_x(void) {
-    return W < 620 ? (int)lround(327.0 * W / REF_W) : site_x(scene.chest);
+    return W < 620 ? site_x(scene.flip ? .34 : .66) : site_x(scene.chest);
 }
 // Lanterns hang on chains of different lengths from run to run.
 static int hang(int k) {
-    return scene.on ? (int)vary(30 + k, 61) - 25 : 0;
+    return (int)vary(30 + k, 61) - 25;
 }
 static int middle_lantern(void) {
-    return W >= 740 && (!scene.on || vary(33, 3));
+    return W >= 450 && vary(33, 3);
 }
 // Height of an arch opening above its springline, for the style of this run.
 static double arch_rise(int j, int r) {
@@ -297,13 +295,13 @@ static void scenery(void) {
     }
     memcpy(deep, screen, frame_bytes());
     int city = window_count;
-    if (scene.on) {
+    {
         int arch_y = (int)lround(water_y(113));
         if (arch_y < 60)
             arch_y = 60;
         int col_top = arch_y - 8;
         int col_h = floor_y(230) - col_top;
-        int gap = scene.on ? scene.gap : 115, r = gap / 2;
+        int gap = scene.gap, r = gap / 2;
         int arches_half = (W / 2 + 120) / gap;
         for (int i = -arches_half; i <= arches_half; i++) {
             int x = W / 2 + scene.shift + i * gap;
@@ -347,12 +345,9 @@ static void scenery(void) {
             dot(x, j, j == y ? 0xa8ccc4 : c);
         }
     }
-    int lp = left_pillar_x(), rp = right_pillar_x();
     int ll = left_lantern_x(), rl = right_lantern_x();
     int lh = (int)lround(water_y(65)), rh = (int)lround(water_y(83));
     for (int i = 0; i < 2; i++) {
-        int x = i ? rp : lp;
-        pillar(x, i);
         chain(i ? rl : ll, (i ? rh : lh) + hang(i));
     }
     if (middle_lantern())
@@ -391,10 +386,10 @@ static void scenery(void) {
     relics(floor_y(231));
     chest(chest_x(), floor_y(222));
     memcpy(backdrop, screen, frame_bytes());
-    for (int j = 0; j < H; j++)
-        for (int i = 0; i < W; i++)
-            *mask_px(opening, i, j) = memcmp(px(deep, i, j), px(screen, i, j), 3) == 0;
-    tint_scene();
+    pillar(pier_x(0), 0);
+    pillar(pier_x(1), 1);
+    mark_piers();
+    finish_scene();
     // Forget the city windows that something nearer now covers.
     int kept = 0;
     for (int i = 0; i < window_count; i++)

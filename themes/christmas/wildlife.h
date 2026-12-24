@@ -66,6 +66,10 @@ static void shrimp(int x, int y, double p, int variant) {
     dot(x - 10, y - 5, 0xffffff);
 }
 
+static int side_is_fish(int kind) {
+    return kind == 0; // Porcupinefish face the glass.
+}
+
 static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
     if (kind == 2)
         jelly(x, y, (right ? 15 : 17) * p, variant);
@@ -123,15 +127,15 @@ static void garden(double p) {
         thicket(140, W - 130, p, 1);
     eels(p);
     // Red feather fronds at the left, lime curls and round leaves at the right.
-    grow(0, MILFOIL, xedge_l(19), floor_y(235), 103, 3 * p, 1);
-    grow(1, SWORD, xedge_l(14), floor_y(249), 49, 2 * p, 0);
-    grow(2, KELP, xedge_l(103), floor_y(237), 42, 4 * p, 0);
+    grow(0, xedge_l(19), floor_y(235), 103, 3 * p, 1);
+    grow(1, xedge_l(14), floor_y(249), 49, 2 * p, 0);
+    grow(2, xedge_l(103), floor_y(237), 42, 4 * p, 0);
     sand_shadow(xedge_l(116), floor_y(249), 26, 6, .90);
     tube_sponges(xedge_l(116), floor_y(249), p);
-    grow(3, PENNYWORT, xedge_r(464), floor_y(239), 94, 3 * p, 1);
+    grow(3, xedge_r(464), floor_y(239), 94, 3 * p, 1);
     sand_shadow(xedge_r(449), floor_y(248), 24, 5, .88);
     fiddleheads(xedge_r(449), floor_y(248), p);
-    grow(4, KELP, xedge_r(373), floor_y(239), 48, 3 * p, 1);
+    grow(4, xedge_r(373), floor_y(239), 48, 3 * p, 1);
     if (W >= 620 && !clearing(W - W / 4 - 8)) {
         sand_shadow(W - W / 4 - 8, floor_y(249), 22, 5, .85);
         tube_sponges(W - W / 4 - 8, floor_y(249), p + 1.1);

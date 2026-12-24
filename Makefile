@@ -39,7 +39,7 @@ test:
 	@mkdir -p build
 	@set -e; for theme in $(THEMES); do \
 		echo "Testing $$theme"; flags=""; \
-		if [ "$$theme" = christmas ]; then flags=-DCHECK_PIERS; fi; \
+		if [ "$$theme" = christmas ]; then flags=-DCHECK_PARCEL; fi; \
 		$(CC) $(CFLAGS) -UNDEBUG -DSCENE_TEST $$flags -Ithemes/$$theme tests/scene.c -o build/test-$$theme -lm; \
 		SHARK_SEED=1157354372 build/test-$$theme; \
 	done
@@ -100,7 +100,7 @@ help:
 		'  FRAME=<0-899>             Frame number for make still (default: 450)' \
 		'  STORY=<name>              Open with one story: picture shark juggler feast hook diver' \
 		'                            whale lost race concert parade builders hoops glass lanterns waltz' \
-		'  SCENE_SEED=<seed>         Repeat the live scenery of an earlier run (printed at startup)' \
+		'  SCENE_SEED=<seed>         Repeat scenery in live mode or exports (printed at startup)' \
 		'  SHARK_SEED=<seed>         Reproducible shark timing for default theme' \
 		'' \
 		'Examples:' \
