@@ -134,6 +134,47 @@ static void check_scenes(void) {
     assert(crossing < 30 * 120 && overcast == 0);
 }
 
+// A school gathers from wherever its fish were, then swims as one without piling up.
+static void check_flock(void) {
+    int tick = 0;
+    while (tick < 450)
+        live_paths(tick++ % FRAMES);
+    Game *g = &games[0];
+    dismiss_cast();
+    *g = (Game){.kind = FLOCK, .length = 750};
+    g->n = casting_call(g->who, MAX_FLOCK, 1);
+    assert(g->n >= 4);
+    double aligned = 0, spread = 0, nearest = 0;
+    int samples = 0;
+    while (g->length) {
+        live_paths(tick++ % FRAMES);
+        if (g->t < 250)
+            continue;
+        double cx = 0, cy = 0, ux = 0, uy = 0, closest = W;
+        for (int k = 0; k < g->n; k++) {
+            const Puppet *q = &puppets[g->who[k]];
+            assert(q->x > 0 && q->x < W && q->y > 0 && q->y < floor_y(236));
+            double v = fmax(.01, hypot(q->vx, q->vy));
+            cx += q->x / g->n;
+            cy += q->y / g->n;
+            ux += q->vx / v / g->n;
+            uy += q->vy / v / g->n;
+            for (int j = 0; j < k; j++)
+                closest = fmin(closest, range(g->who[j], q->x, q->y));
+        }
+        for (int k = 0; k < g->n; k++)
+            spread += range(g->who[k], cx, cy) / g->n;
+        aligned += hypot(ux, uy);
+        nearest += closest;
+        samples++;
+    }
+    assert(samples > 400);
+    assert(aligned / samples > .9 && spread / samples < 80 && nearest / samples > 18);
+    // The checks after this one start at frame zero of a cycle.
+    while (tick % FRAMES)
+        live_paths(tick++ % FRAMES);
+}
+
 static void check_attacks(void) {
     int tick = 0, chased = 0, hidden = 0;
     // Exercise opposite directions and both outcomes regardless of earlier draws.
@@ -348,6 +389,7 @@ int main(void) {
     assert(flounder_peeks >= 5 && flounder_glances >= 15);
 
     check_attacks();
+    check_flock();
 
     // Simulate live resizing across ultrawide, wide-short, and portrait screens,
     // including creature count bumps and subtractions.

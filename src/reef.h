@@ -928,8 +928,11 @@ static void live_paths(int n) {
             // farthest fish take off when the shark reaches the middle third.
             double ahead = (flee_x[i] - shark_nose()) * apex_dir;
             if (flee_range[i] > 0 && ahead > flee_range[i] && shark_reach() < .37 * W) {
-                flee_x[i] += .1 * (paths[n][i].pos.x - flee_x[i]);
-                flee_y[i] += .1 * (paths[n][i].pos.y - flee_y[i]);
+                // Fish caught mid-game are far from their routes; drift there, don't dart.
+                double dx = paths[n][i].pos.x - flee_x[i], dy = paths[n][i].pos.y - flee_y[i];
+                double drift = fmin(.1, 3 / fmax(.01, hypot(dx, dy)));
+                flee_x[i] += drift * dx;
+                flee_y[i] += drift * dy;
                 paths[n][i].pos = (Point){flee_x[i], flee_y[i]};
                 active_slot[i] = 1;
             } else {
@@ -940,7 +943,9 @@ static void live_paths(int n) {
                 if (fabs(flee_vx[i]) > max_v)
                     flee_vx[i] = dir * max_v;
                 flee_x[i] += flee_vx[i];
-                flee_y[i] = fmax(ymin, fmin(ymax, flee_y[i] + flee_vy[i]));
+                // A napper starts below the lane; hold it there rather than snap it up.
+                double high = fmin(ymin, flee_y[i]), low = fmax(ymax, flee_y[i]);
+                flee_y[i] = fmax(high, fmin(low, flee_y[i] + flee_vy[i]));
                 paths[n][i].pos.x = flee_x[i];
                 paths[n][i].pos.y = flee_y[i];
                 paths[n][i].rush_dir = dir;
