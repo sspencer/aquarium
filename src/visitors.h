@@ -111,7 +111,8 @@ static Shoal shoals[2];
 
 typedef struct {
     int color, kind, state, timer;
-    double lift, x_shift;
+    double climb, lift, x_shift; // Lift is the eased climb.
+    double shove;                // How far neighbors have nudged it off its route.
 } SideState;
 static SideState sides[MAX_SIDES];
 
@@ -129,10 +130,10 @@ typedef struct {
 
 static Population plan_population(int w, int h, int mode, int arg) {
     double area = (double)w * h / (REF_W * REF_H);
-    int auto_solo = (int)fmax(9, fmin(54, lround(14 * area)));
-    int auto_sides = (int)fmax(3, fmin(8, lround(3 * area)));
-    int auto_school1 = (int)fmax(9, fmin(SCHOOL, lround(9 * area)));
-    int auto_school2 = (int)fmax(6, fmin(SCHOOL2, lround(6 * area)));
+    int auto_solo = (int)fmax(7, fmin(43, lround(11 * area)));
+    int auto_sides = (int)fmax(2, fmin(6, lround(2.4 * area)));
+    int auto_school1 = (int)fmax(7, fmin(14, lround(7 * area)));
+    int auto_school2 = (int)fmax(5, fmin(10, lround(5 * area)));
     int auto_total = 3 + 1 + 1 + auto_sides + auto_school1 + auto_school2 + auto_solo;
 
     int target = auto_total;
@@ -327,10 +328,17 @@ static void refresh_shoal(int s, int max_count, int first) {
     sh->y_ref = s == 0 ? 112.0 + pick(34) : 68.0 + pick(32);
 }
 
+// Reaches far enough that the first and last rows are out of sight too.
 static double shoal_span(int departing, double inner_ratio) {
     if (departing)
-        return (W / 2.0 + 75.0) / 0.94;
+        return (W / 2.0 + 75.0) / 0.85;
     return inner_ratio * W;
+}
+
+// Phase of the middle row, which decides when the whole shoal has left.
+static double shoal_phase(int s, int max_count) {
+    int rows = max_count > 0 ? (max_count - 1) / 3 : 0;
+    return s ? 2.8 + .075 * rows : .07 * rows;
 }
 
 static double update_shoal(int s, double p, double offset, int max_count) {
@@ -340,7 +348,7 @@ static double update_shoal(int s, double p, double offset, int max_count) {
         sh->prior_departing = sh->departing = pick(2);
         sh->prior_inner_ratio = sh->inner_ratio = (105 + pick(45)) / (double)REF_W;
     }
-    Route center = {2, 2, W / 2.0, sh->y_ref, 100, 22, offset + (s ? 2.8 : 0.0) + .14, 1.0};
+    Route center = {2, 2, W / 2.0, sh->y_ref, 100, 22, offset + shoal_phase(s, max_count), 1.0};
     double lateral = sin(heading_phase(center, p));
     if (!sh->absent && sh->outside && fabs(lateral) < .035) {
         sh->prior_departing = sh->departing;
@@ -350,7 +358,7 @@ static double update_shoal(int s, double p, double offset, int max_count) {
             sh->inner_ratio = (105 + pick(45)) / (double)REF_W;
         sh->outside = 0;
     }
-    if (!sh->absent && !sh->outside && fabs(lateral) > .988) {
+    if (!sh->absent && !sh->outside && fabs(lateral) > .998) {
         sh->outside = 1;
         if (sh->departing) {
             if (crowd_level < 0.55 || pick(3) != 0) {
@@ -385,38 +393,28 @@ static void init_sides(int limit) {
         st->kind = (k + 2) % 3;
         st->x_shift = (double)(pick(57) - 28);
         if (k < limit && (k < 2 || pick(3) != 0)) {
-            st->state = 0;
-            st->lift = 0.0;
-            st->timer = 30 * (18 + pick(55));
+            // Drift in from the top, one after another.
+            st->state = 3;
+            st->climb = 1 + pick(150) * .01;
+            st->lift = 1.0;
         } else {
             st->state = 2;
-            st->lift = 1.0;
+            st->climb = st->lift = 1.0;
             st->timer = 30 * (6 + pick(28));
         }
     }
 }
 
 static void scare_sides(int limit) {
-    const int fast_glide = 45;
-    for (int k = 0; k < limit && k < MAX_SIDES; k++) {
-        SideState *st = &sides[k];
-        if (st->state == 0 || st->state == 3) {
-            st->state = 1;
-            st->timer = (int)lround((1.0 - st->lift) * fast_glide);
-            if (st->timer < 1)
-                st->timer = 1;
-        } else if (st->state == 1 && st->timer > fast_glide) {
-            st->timer = (int)lround((1.0 - st->lift) * fast_glide);
-            if (st->timer < 1)
-                st->timer = 1;
-        }
-    }
+    for (int k = 0; k < limit && k < MAX_SIDES; k++)
+        if (sides[k].state == 0 || sides[k].state == 3)
+            sides[k].state = 1;
 }
 
 static void park_sides(void) {
     for (int k = 0; k < MAX_SIDES; k++) {
         sides[k].state = 2;
-        sides[k].lift = 1.0;
+        sides[k].climb = sides[k].lift = 1.0;
         sides[k].timer = 60 + pick(240);
     }
 }
@@ -427,7 +425,7 @@ static void tick_sides(int limit, int panic, int feeding) {
         SideState *st = &sides[k];
         if (k >= limit) {
             st->state = 2;
-            st->lift = 1.0;
+            st->climb = st->lift = 1.0;
             continue;
         }
         if (feeding && side_is_fish(st->kind))
@@ -443,14 +441,14 @@ static void tick_sides(int limit, int panic, int feeding) {
             st->lift = 0.0;
             if (st->timer <= 0) {
                 st->state = 1;
-                st->timer = glide;
             }
             break;
         case 1: // ascending out of view
-            st->lift = smoothstep(1.0 - (double)st->timer / glide);
-            if (st->timer <= 0) {
+            st->climb += 1.0 / glide;
+            st->lift = smoothstep(st->climb);
+            if (st->climb >= 1) {
                 st->state = 2;
-                st->lift = 1.0;
+                st->climb = 1.0;
                 int base_wait = crowd_level < 0.55 ? 14 : 7;
                 st->timer = 30 * (base_wait + pick(30));
             }
@@ -466,14 +464,14 @@ static void tick_sides(int limit, int panic, int feeding) {
                 st->kind = pick(3);
                 st->x_shift = (double)(pick(57) - 28);
                 st->state = 3;
-                st->timer = 120;
             }
             break;
         case 3: // descending into tank
-            st->lift = smoothstep((double)st->timer / 120.0);
-            if (st->timer <= 0) {
+            st->climb -= 1.0 / 120;
+            st->lift = smoothstep(st->climb);
+            if (st->climb <= 0) {
                 st->state = 0;
-                st->lift = 0.0;
+                st->climb = 0.0;
                 st->timer = 30 * (25 + pick(65));
             }
             break;

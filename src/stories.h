@@ -172,7 +172,7 @@ static void juggler(int t, unsigned salt, int pass) {
     int x = stage_x(), ground = floor_y(236);
     if (pass == CAST) {
         if (t < 520)
-            audience(t, x, water_y(140), t > 200 && t < 470 ? (HOLIDAY ? STAR : NOTE) : 0);
+            audience(t, x, water_y(140), t > 200 && t < 470 ? STAR : 0);
         if (t == 70)
             crew_thinks(HUH, 45);
         if (t == 440)
@@ -497,7 +497,7 @@ static void whale_song(int t, unsigned salt, int pass) {
                 summon(show.crew[k], W * (.18 + .13 * k), water_y(150 + 14 * (k % 2)), 2.6);
                 look_at(show.crew[k], x);
                 if (t == 200 + 24 * k)
-                    think(show.crew[k], k % 3 ? NOTE : ALERT, 60);
+                    think(show.crew[k], ALERT, 60);
                 if (t == 440 + 9 * k)
                     think(show.crew[k], HEART, 60);
             }
@@ -540,13 +540,14 @@ static void lost_and_found(int t, unsigned salt, int pass) {
         return;
     double rush = ramp(t, 296, 390), hug = ramp(t, 385, 400) - ramp(t, 500, 520);
     double px0 = mixd(W + 40, x + 38, rush), py0 = mixd(water_y(80), y - 4, rush) + 3 * sin(t * .08);
-    double spin = hug * (t - 385) * .085;
+    // Two whole turns, easing in and out, so neither of them snaps into place.
+    double spin = 2 * tau * ramp(t, 385, 520);
     if (t >= 385) {
-        double ox = mixd(38, 26, hug);
-        px0 = x + 8 + ox * cos(spin);
-        py0 = y - 4 + 13 * sin(spin);
-        bx = x + 8 - (ox - 4) * cos(spin);
-        by = y + 2 - 13 * sin(spin);
+        double ox = mixd(38, 26, hug), near = ramp(t, 385, 400);
+        px0 = mixd(px0, x + 8 + ox * cos(spin), near);
+        py0 = mixd(py0, y - 4 + 13 * sin(spin), near);
+        bx = mixd(bx, x + 8 - (ox - 4) * cos(spin), near);
+        by = mixd(by, y + 2 - 13 * sin(spin), near);
     }
     double go = leave * (W - x + 70);
     double pf = t < 385 ? -1 : hug > 0 && leave == 0 ? cos(spin) > 0 ? -1 : 1 : 1;
@@ -594,7 +595,7 @@ static void big_race(int t, unsigned salt, int pass) {
                 summon(show.crew[k], W * (.2 + .125 * k), water_y(174 - 10 * (k % 2)), 3);
                 look_at(show.crew[k], t < 110 ? start : t < 420 ? W * .6 : finish);
                 if (t > 110 && t < 500 && t % 80 == 12 * k)
-                    think(show.crew[k], t < 260 ? ALERT : t > 430 ? STAR : NOTE, 45);
+                    think(show.crew[k], t < 260 ? ALERT : STAR, 45);
             }
         return;
     }
@@ -633,8 +634,7 @@ static void big_race(int t, unsigned salt, int pass) {
         for (int i = 0; i < 6; i++)
             box(lround(hx) - 34 - i * 7, lround(hy) - 9 + i * 7 % 18, 12, 1, 0xbdf2ff);
     thought(lround(hx) + 10, lround(hy) - 14, LAUGH, t - 215, 40);
-    for (int k = 0; k < 4; k++)
-        thought(lround(hx) + 10, lround(hy) - 14, SLEEPY, t - 268 - 60 * k, 56);
+    thought(lround(hx) + 10, lround(hy) - 14, SLEEPY, t - 268, 56);
     thought(lround(hx) + 10, lround(hy) - 14, ALERT, t - 508, 50);
     thought(lround(hx + exit * 130) + 10, lround(hy) - 14, SAD, t - 566, 50);
     if (t > 494) {
@@ -829,11 +829,8 @@ static void builders(int t, unsigned salt, int pass) {
             box(x - 7, hy - 24 - drop, 5, 13, 0x4b5573);
             box(x - 8, hy - 14 - drop, 17, 3, 0xe8304a);
         }
-        if (finished) {
-            thought(x + 6, hy - 20, NOTE, t - 420, 80);
-            if (t < 440)
-                burst(x, y - 45, (t - 350) / 80., 50, 60, party, 6);
-        }
+        if (finished && t < 440)
+            burst(x, y - 45, (t - 350) / 80., 50, 60, party, 6);
     } else {
         static const int part[][4] = {{0, 0, 74, 20}, {-28, 0, 20, 42}, {28, 0, 20, 42}, {0, 18, 28, 36}, {0, 54, 10, 12}};
         for (int k = 0; k < 5; k++) {
@@ -872,7 +869,8 @@ static void builders(int t, unsigned salt, int pass) {
             if (peek > 0) {
                 oval(u, v, lround(4 * peek), lround(4 * peek), 0xffa53c);
                 dot(u - 1, v - 1, INK), dot(u + 2, v - 1, INK);
-                thought(u + 4, v - 9, spot == 1 ? HEART : NOTE, inside - 12, 36);
+                if (spot == 1)
+                    thought(u + 4, v - 9, HEART, inside - 12, 36);
             }
             burst(x, y - 60, (t - 350) / 80., 50, 70, party, 6);
         }
@@ -1058,7 +1056,7 @@ static void nose_to_glass(int t, unsigned salt, int pass) {
     bubbles_from(ix + lround(44 * wide), my, t, 4);
 }
 
-// Lights out. A bloom of glowing jellies rises like paper lanterns.
+// Lights out. A bloom of glowing jellies drifts down like paper lanterns, then floats away.
 static void lantern_night(int t, unsigned salt, int pass) {
     static const int festive[] = {2, 3, 4, 2, 3};
     if (pass == CAST) {
@@ -1087,7 +1085,7 @@ static void lantern_night(int t, unsigned salt, int pass) {
         double rise = (t - 40 - 200 * noise(i, 83)) / (330 + 90 * noise(i, 84));
         if (rise <= 0 || rise >= 1)
             continue;
-        int x = lround(W * (i + .5) / count + 12 * sin(t * .025 + i * 2)), y = lround(mixd(floor_y(262), -30, rise));
+        int x = lround(W * (i + .5) / count + 12 * sin(t * .025 + i * 2)), y = lround(mixd(-40, water_y(70 + 120 * noise(i, 85)), sin(tau / 2 * rise)));
         int variant = HOLIDAY ? festive[i % 5] : (int)((i + salt) % 8);
         glow(x, y, 34, mix(0, HOLIDAY ? party[i % 3] : i % 2 ? 0x3aa8ff : 0xb05aff, .3));
         jelly(x - lround(drift_x), y, t * .1 + i, variant);

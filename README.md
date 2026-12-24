@@ -16,7 +16,7 @@ cd aquarium
 
 Every few seconds the tank stages one of sixteen short stories. They're dealt
 like cards, so nothing repeats until the deck has played. The resident fish
-join in, and between stories they play tag, chat in thought bubbles, form conga
+join in, and between stories they play tag, chat, form conga
 lines, dance and nap.
 
 | `STORY=` | What you'll see |
@@ -36,7 +36,7 @@ lines, dance and nap.
 | `builders` | Two crabs build a sandcastle (a snowman) |
 | `hoops` | Dolphins jump bubble rings (penguins, wreaths) and crabs hold up scores |
 | `glass` | Somebody swims up to look at you |
-| `lanterns` | The lights go down and glowing jellies rise |
+| `lanterns` | The lights go down and glowing jellies drift in from above |
 
 The default tank overlooks a drowned city with a wrecked galleon and a fallen
 sea god. The Christmas tank sits under the ice beside a gingerbread village,

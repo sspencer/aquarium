@@ -53,7 +53,13 @@ static void summon(int i, double x, double y, double speed) {
 static void look_at(int i, double x) {
     puppets[i].look = x < puppets[i].x ? -1 : 1;
 }
+// One bubble in the whole tank, then about twenty seconds of quiet.
+enum { HUSH = 600 };
+static int hush;
 static void think(int i, int icon, int life) {
+    if (hush > 0)
+        return;
+    hush = HUSH;
     Puppet *q = &puppets[i];
     q->icon = icon;
     q->icon_age = 0;
@@ -64,6 +70,7 @@ static double range(int i, double x, double y) {
 }
 
 static void move_puppets(int n) {
+    hush -= hush > 0;
     for (int i = 0; i < COUNT; i++) {
         Puppet *q = &puppets[i];
         Swimmer *s = &paths[n][i];
@@ -119,10 +126,7 @@ typedef struct {
     double x, y;
 } Game;
 static Game games[2] = {{.wait = 30}, {.wait = 170}};
-static const int topics[][4] = {
-    {SHARK_FIN, ALERT, SHARK_FIN, LAUGH}, {NOTE, NOTE, NOTE, HEART}, {HUH, TREAT, HUH, IDEA},
-    {SLEEPY, HUH, SLEEPY, LAUGH},         {PRESENT, HUH, PRESENT, HEART}, {HEART, ALERT, HEART, HEART},
-    {IDEA, HUH, SHARK_FIN, SAD},          {STAR, HUH, STAR, STAR}};
+static const int topics[] = {SHARK_FIN, HUH, SLEEPY, PRESENT, HEART, IDEA, STAR};
 
 static int playing(int i) {
     for (int g = 0; g < 2; g++)
@@ -229,9 +233,8 @@ static void play_game(Game *g) {
         summon(b, g->x + 25 * turn, g->y + 2, 3);
         look_at(a, g->x);
         look_at(b, g->x);
-        int line = (t - 40) / 50;
-        if (t >= 40 && (t - 40) % 50 == 0 && line < 4)
-            think(line % 2 ? b : a, topics[g->salt % (sizeof topics / sizeof *topics)][line], 48);
+        if (t == 40)
+            think(a, topics[g->salt % (sizeof topics / sizeof *topics)], 48);
         break;
     }
     case CONGA: {
@@ -242,8 +245,6 @@ static void play_game(Game *g) {
             double v = fmax(.4, hypot(lead->vx, lead->vy));
             summon(g->who[k], lead->x - 33 * lead->vx / v, lead->y - 25 * lead->vy / v, 4.4);
         }
-        if (t % 50 == 30)
-            think(g->who[t / 50 % g->n], NOTE, 44);
         break;
     }
     case DANCE: {
@@ -300,6 +301,7 @@ static void tick_games(int quiet, int busy_stage) {
 }
 static void dismiss_cast(void) {
     memset(puppets, 0, sizeof puppets);
+    hush = 0;
     games[0].length = games[1].length = 0;
     games[0].wait = 60;
     games[1].wait = 200;

@@ -721,7 +721,7 @@ static void park_reef_after_apex(double p, Population pop) {
     }
     for (int s = 0; s < 2; s++) {
         double edge = (pick(2) ? 0.25 : 0.75) * tau;
-        offsets[INDIVIDUALS + s] = fmod(edge - 2.0 * p - (s ? 2.94 : 0.14) + 4 * tau, tau);
+        offsets[INDIVIDUALS + s] = fmod(edge - 2.0 * p - shoal_phase(s, s ? pop.school2 : pop.school1) + 4 * tau, tau);
         if (shoals[s].inner_ratio == 0)
             refresh_shoal(s, s == 0 ? pop.school1 : pop.school2, 1);
         shoals[s].prior_departing = shoals[s].departing = 1;
@@ -769,7 +769,7 @@ static void live_paths(int n) {
         }
         if (pop.school2 > 0 && pick(2) == 0) {
             double edge = (pick(2) ? 0.25 : 0.75) * tau;
-            offsets[INDIVIDUALS + 1] = fmod(edge - 2.0 * p - 2.94 + 4 * tau, tau);
+            offsets[INDIVIDUALS + 1] = fmod(edge - 2.0 * p - shoal_phase(1, pop.school2) + 4 * tau, tau);
             refresh_shoal(1, pop.school2, 1);
             shoals[1].prior_departing = shoals[1].departing = 1;
             shoals[1].prior_inner_ratio = shoals[1].inner_ratio = (105 + pick(45)) / (double)REF_W;
@@ -916,6 +916,7 @@ static void live_paths(int n) {
             if (i >= LIVE_SIDE_BASE && i < LIVE_IND_BASE) {
                 int k = i - LIVE_SIDE_BASE;
                 active_slot[i] = k < pop.sides && sides[k].state == 1;
+                paths[n][i].pos.y += sides[k].shove *= .9;
                 scattering |= active_slot[i];
                 continue;
             }
@@ -991,13 +992,22 @@ static void live_paths(int n) {
     }
     for (int i = 0; i < COUNT; i++) {
         int t = paths[n][i].route.type;
-        int lifting = (t == SIDE_LEFT || t == SIDE_RIGHT) && sides[paths[n][i].id].lift > 0.0;
-        if (started && was_active[i] && !lifting)
+        if (t == SIDE_LEFT || t == SIDE_RIGHT) {
+            // Limit only the nudge from neighbors, so gliding in and out keeps its pace.
+            double *shove = &sides[paths[n][i].id].shove, home = paths[n][i].pos.y;
+            *shove = started && was_active[i]
+                         ? *shove + fmax(-1.5, fmin(1.5, .15 * (y[i] - home - *shove)))
+                         : 0;
+            y[i] = home + *shove;
+        } else if (started && was_active[i])
             y[i] = previous[i] + fmax(-1.5, fmin(1.5, .15 * (y[i] - previous[i])));
         prev_x[i] = paths[n][i].pos.x;
         previous[i] = paths[n][i].pos.y = y[i];
         was_active[i] = active_slot[i];
     }
+    direct(n, meal_age >= 0 || pop.total == 0 || apex_timer <= 0);
+    // Only now is everyone where they will be drawn, including fish still
+    // on their way home from a story, so nobody jumps when the meal starts.
     if (apex_state == APEX_IDLE && meal_age < 0 && !show.on && !meal_wait &&
         apex_timer > LAST_BITE + RETURN_TIME) {
         last_bite = drop_food(paths[n]);
@@ -1006,7 +1016,6 @@ static void live_paths(int n) {
         else
             meal_wait = 30;
     }
-    direct(n, meal_age >= 0 || pop.total == 0 || apex_timer <= 0);
     feed_swimmers(paths[n], meal_age);
     for (int i = 0; i < COUNT; i++)
         prev_x[i] = paths[n][i].pos.x;

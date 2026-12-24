@@ -235,9 +235,21 @@ int main(void) {
         memcpy(old, visitors, sizeof old);
         memcpy(old_shoals, shoals, sizeof old_shoals);
         memcpy(old_sides, sides, sizeof old_sides);
+        static Swimmer old_paths[COUNT];
+        static unsigned char old_active[COUNT];
         int old_age = meal_age;
         int was_on = show.on;
         live_paths(n);
+        // Everyone swims in from an edge; nobody pops up, vanishes, or teleports in view.
+        for (int i = 0; i < COUNT; i++) {
+            Point at = paths[n][i].pos, was = old_paths[i].pos;
+            int here = active_slot[i] && at.x > 8 && at.x < W - 8 && at.y > 0;
+            int there = old_active[i] && was.x > 8 && was.x < W - 8 && was.y > 0;
+            if (tick && (here || there))
+                assert(active_slot[i] && old_active[i] && hypot(at.x - was.x, at.y - was.y) < 24);
+        }
+        memcpy(old_paths, paths[n], sizeof old_paths);
+        memcpy(old_active, active_slot, sizeof old_active);
         if (!was_on && show.on) {
             int id = show.cue.id;
             assert(id != last_story);
@@ -327,7 +339,7 @@ int main(void) {
         if (tick % 37 == 0)
             frame(n);
     }
-    assert(stories_seen > STORIES * 2 / 3 && waltzes >= 2 && thoughts > 100);
+    assert(stories_seen > STORIES * 2 / 3 && waltzes >= 2 && thoughts > 20 && thoughts < 80);
     assert(drops >= 5 && meals >= drops - 1 && bites > drops);
     assert(events > 2 && events < 15 && changes > 50);
     assert(color_only > 5 && shoal_changes > 2 && side_changes > 2);
