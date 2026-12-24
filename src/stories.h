@@ -1113,8 +1113,7 @@ int find_story(const char *name) {
 static void open_show(int id) {
     show.on = 1;
     show.cue = (Cue){id, 0, dice(1 << 20)};
-    // A story outranks a game of tag.
-    games[0].length = games[1].length = 0;
+    end_games();
     show.crew_n = casting_call(show.crew, MAX_CREW, 1);
 }
 #ifdef LIVE

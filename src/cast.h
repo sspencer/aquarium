@@ -107,7 +107,6 @@ void move_puppets(int n) {
 }
 
 // Small unscripted-looking games between whichever fish happen to be nearby.
-enum { TAG, CHAT, CONGA, DANCE, NAP, SNOOP, GAMES };
 Game games[2] = {{.wait = 30}, {.wait = 170}};
 static const int topics[] = {SHARK_FIN, HUH, SLEEPY, PRESENT, HEART, IDEA, STAR};
 
@@ -119,8 +118,8 @@ static int playing(int i) {
     return 0;
 }
 // Gather up to want fish. The first is random, the rest are its neighbors.
-// Stories may recruit anyone in view; games take only the idle, and always
-// leave a third of the tank free to come and go.
+// Stories may recruit anyone in view who isn't schooling; games take only the
+// idle, and always leave a third of the tank free to come and go.
 int casting_call(int *who, int want, int anyone) {
     int pool[INDIVIDUALS], n = 0, visible = 0, busy = 0;
     for (int i = SOLO_BASE; i < SOLO_BASE + INDIVIDUALS; i++) {
@@ -128,7 +127,7 @@ int casting_call(int *who, int want, int anyone) {
             continue;
         visible++;
         busy += puppets[i].on;
-        if (anyone || (!puppets[i].on && !playing(i)))
+        if (!playing(i) && (anyone || !puppets[i].on))
             pool[n++] = i;
     }
     if (!anyone && want > visible * 2 / 3 - busy)
@@ -151,8 +150,8 @@ int casting_call(int *who, int want, int anyone) {
 }
 
 static void start_game(Game *g) {
-    static const int lengths[GAMES] = {390, 250, 450, 280, 330, 250};
-    static const int players[GAMES] = {2, 2, MAX_CREW, 2, 1, 1};
+    static const int lengths[GAMES] = {390, 250, 450, 280, 330, 250, 750};
+    static const int players[GAMES] = {2, 2, MAX_CREW, 2, 1, 1, MAX_FLOCK};
     static int last = -1;
     int kind = dice(GAMES);
     if (kind == last)
@@ -165,7 +164,9 @@ static void start_game(Game *g) {
     int n = casting_call(g->who, players[kind], 0);
     if (!n)
         return;
-    if (n < players[kind] && kind != CONGA)
+    if (kind == FLOCK && n < 4)
+        kind = CONGA;
+    if (n < players[kind] && kind != CONGA && kind != FLOCK)
         kind = SNOOP;
     if (kind == CONGA && n < 3)
         kind = n == 2 ? DANCE : NAP;
@@ -185,6 +186,50 @@ static void start_game(Game *g) {
     g->salt = dice(1 << 20);
     g->x = fmax(side, fmin(W - side, x));
     g->y = fmax(water_y(60), fmin(water_y(160), y));
+}
+
+// Boids: nobody leads. Each fish keeps its distance from close neighbors, matches
+// the heading of those around it and leans toward the middle of the school.
+static void flock(const Game *g) {
+    double cx = 0, cy = 0;
+    for (int k = 0; k < g->n; k++) {
+        int i = g->who[k];
+        if (!g->t)
+            summon(i, paths[now][i].pos.x, paths[now][i].pos.y, 2);
+        cx += puppets[i].x / g->n;
+        cy += puppets[i].y / g->n;
+    }
+    double side = fmin(90, W * .2), top = water_y(55), bottom = water_y(170);
+    for (int k = 0; k < g->n; k++) {
+        const Puppet *q = &puppets[g->who[k]];
+        double apart_x = 0, apart_y = 0, along_x = 0, along_y = 0, near = 0;
+        for (int j = 0; j < g->n; j++) {
+            const Puppet *o = &puppets[g->who[j]];
+            // Fish are longer than they are tall, so rows sit closer than columns.
+            double dx = q->x - o->x, dy = 1.7 * (q->y - o->y), d = hypot(dx, dy);
+            if (j == k || d > 130)
+                continue;
+            near++;
+            along_x += o->vx;
+            along_y += o->vy;
+            double push = fmax(0, 1 - d / 74);
+            apart_x += push * (d > .01 ? dx / d : k < j ? -1 : 1);
+            apart_y += push * (d > .01 ? dy / d : 0);
+        }
+        double vx = q->vx + 1.6 * apart_x + .9 * tanh((cx - q->x) / 90);
+        double vy = q->vy + 1.6 * apart_y + .9 * tanh((cy - q->y) / 60);
+        if (near) {
+            vx += .5 * (along_x / near - q->vx);
+            vy += .5 * (along_y / near - q->vy);
+        }
+        // Turn back before the glass, and wander up and down on the way.
+        vx += 3 * (fmax(0, 1 - q->x / side) - fmax(0, 1 - (W - q->x) / side));
+        vy += 2 * (fmax(0, (top - q->y) / 30) - fmax(0, (q->y - bottom) / 30));
+        vy = .8 * vy + .25 * sin(g->t * .023 + g->salt % 7);
+        double v = fmax(.01, hypot(vx, vy)), far = hypot(cx - q->x, cy - q->y);
+        double pace = fmax(1.5, fmin(far > 120 ? 3.6 : 2.3, v));
+        summon(g->who[k], q->x + 40 * vx / v * pace, q->y + 40 * vy / v * pace, pace);
+    }
 }
 
 static void play_game(Game *g) {
@@ -238,6 +283,9 @@ static void play_game(Game *g) {
             think(t < 100 ? a : b, HEART, 55);
         break;
     }
+    case FLOCK:
+        flock(g);
+        break;
     case NAP:
         summon(a, g->x, water_y(196), t < 270 ? 1.5 : 3);
         if (t % 70 == 65 && t < 250)
@@ -282,7 +330,13 @@ void tick_games(int quiet, int busy_stage) {
         }
     }
 }
-static void dismiss_cast(void) {
+// A story outranks a game of tag, but a school swims on past it.
+void end_games(void) {
+    for (int k = 0; k < 2; k++)
+        if (games[k].kind != FLOCK)
+            games[k].length = 0;
+}
+void dismiss_cast(void) {
     memset(puppets, 0, sizeof puppets);
     hush = 0;
     games[0].length = games[1].length = 0;

@@ -17,7 +17,8 @@ cd aquarium
 Every few seconds the tank stages one of sixteen short stories. They're dealt
 like cards, so nothing repeats until the deck has played. The resident fish
 join in, and between stories they play tag, chat, form conga
-lines, dance and nap.
+lines, dance and nap. Now and then several of them gather into a mixed school and
+swim the tank together, each one following its neighbors (the boids algorithm).
 
 | `STORY=` | What you'll see |
 | --- | --- |

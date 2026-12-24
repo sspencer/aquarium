@@ -278,7 +278,8 @@ void paint_through(Swimmer *list, int count, int *next, double depth, double p);
 void reef(int n, double p);
 
 // Cast and games (cast.h).
-enum { MAX_CREW = 6 };
+enum { MAX_CREW = 6, MAX_FLOCK = 12 };
+enum { TAG, CHAT, CONGA, DANCE, NAP, SNOOP, FLOCK, GAMES };
 typedef struct {
     int on, claimed, look, icon, icon_age, icon_life;
     double x, y, vx, vy, gx, gy, speed, face, weight, grow, home_speed;
@@ -286,7 +287,7 @@ typedef struct {
 typedef struct {
     int kind, t, length, n, wait;
     unsigned salt;
-    int who[MAX_CREW];
+    int who[MAX_FLOCK];
     double x, y;
 } Game;
 extern Puppet puppets[COUNT];
@@ -300,6 +301,8 @@ void think(int i, int icon, int life);
 double range(int i, double x, double y);
 int casting_call(int *who, int want, int anyone);
 void tick_games(int quiet, int busy_stage);
+void end_games(void);
+void dismiss_cast(void);
 void move_puppets(int n);
 
 // Feeding (feeding.h).
