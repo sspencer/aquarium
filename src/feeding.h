@@ -1,104 +1,154 @@
-// Keep one flake per swimmer slot so exported frames can be rendered out of order.
-enum { LAST_BITE = 150, RETURN_TIME = 90, DIGEST_TIME = 240 };
+// One flake per free-swimming fish. Plan the intercept once so that a still
+// and the same frame of a movie have identical bites, even out of order.
+enum { LAST_BITE = 120, RETURN_TIME = 105, DIGEST_TIME = 240 };
 typedef struct {
+    Point from; // Fractions of the water area, so a resize carries the fish along.
+    double x, sink, phase;
     int drop, bite, dir;
-    double x, y;
 } Flake;
 static Flake flakes[COUNT];
 
 #ifdef LIVE
 static int meal_age = -1, meal_wait, last_bite, digestion;
+
 static double tick_meal(void) {
     if (meal_age >= 0) {
         if (++meal_age >= last_bite + RETURN_TIME) {
             meal_age = -1;
-            digestion = DIGEST_TIME;
             meal_wait = 30 * (50 + pick(71));
+            digestion = DIGEST_TIME;
         }
-    } else if (meal_wait)
+    } else if (meal_wait > 0) {
         meal_wait--;
-    return digestion ? 1 - .6 * digestion-- / DIGEST_TIME : 1;
+    }
+    double pace = 1.16 - .46 * ease(digestion / (double)DIGEST_TIME);
+    if (digestion > 0)
+        digestion--;
+    return pace;
+}
+
+static int food_age(int n) {
+    (void)n;
+    return meal_age;
 }
 #else
 static int meal_start;
-// Spread the speed lost during digestion over the entire loop.
-static double cruise_offset(int n) {
-    double t = fmin(1, fmax(0, (double)(n - meal_start - LAST_BITE) / DIGEST_TIME));
-    return .3 * tau * DIGEST_TIME / FRAMES * ((double)n / FRAMES - t * (2 - t));
+static int food_age(int n) {
+    return n - meal_start;
 }
-#endif
 
-static int eats_flakes(const Swimmer *s) {
-    if (s->route.type < TURTLE)
-        return 1;
-    if (s->route.type == TURTLE)
-        return 0;
-#ifdef LIVE
-    return side_is_fish(sides[s->id].kind);
-#else
-    return side_is_fish(s->route.type == SIDE_RIGHT);
-#endif
+// Keep exactly one loop of travel. Slower route progress during the rush and
+// digestion leaves room for faster cruising without a jump at the loop seam.
+static double cruise_offset(int n) {
+    int age = food_age(n);
+    double rush = fmin(LAST_BITE, fmax(0, age));
+    double rest = fmin(DIGEST_TIME, fmax(0, age - LAST_BITE));
+    double extra = (.6 * LAST_BITE + .15 * DIGEST_TIME) / (FRAMES - LAST_BITE - DIGEST_TIME);
+    return (extra * (n - rush - rest) - .6 * rush - .15 * rest) * tau / FRAMES;
 }
+#endif
 
 static Point flake_position(Flake f, int age) {
-    double t = (double)(age - f.drop) / (f.bite - f.drop);
-    return (Point){W * f.x + 5 * sin(t * tau), water_h() * f.y * t};
+    double t = age - f.drop;
+    double sway = 7 * sin(.067 * t + f.phase) + 4 * sin(.12 * t + 2 * f.phase);
+    return (Point){W * f.x + sway, water_y(f.sink * t)};
 }
 
-static int drop_food(Swimmer *list) {
-    int last = 0;
+static int eats_flakes(const Swimmer *fish) {
+    if (fish->route.type < TURTLE)
+        return 1;
+    if (fish->route.type == TURTLE)
+        return 0;
+#ifdef LIVE
+    return side_is_fish(sides[fish->id].kind) && sides[fish->id].lift < 1;
+#else
+    return side_is_fish(fish->route.type == SIDE_RIGHT);
+#endif
+}
+
+static int drop_food(const Swimmer *list) {
+    memset(flakes, 0, sizeof flakes);
+    double center = .36 + .01 * pick(29);
+    int count = 0, end = 0;
     for (int i = 0; i < COUNT; i++) {
-        flakes[i] = (Flake){0};
+        const Swimmer *fish = &list[i];
+        if (!eats_flakes(fish))
+            continue;
 #ifdef LIVE
         if (!active_slot[i])
             continue;
 #endif
-        if (!eats_flakes(&list[i]))
-            continue;
-        int bite = LAST_BITE - vary(5100 + i, 51);
-        double x = .12 + .001 * vary(5200 + i, 761);
-        flakes[i] = (Flake){vary(5300 + i, 30), bite, x * W > list[i].pos.x ? 1 : -1,
-                            x, .12 + .001 * vary(5400 + i, 211)};
-        if (bite > last)
-            last = bite;
+        Flake *f = &flakes[i];
+        f->from = (Point){fish->pos.x / W, fish->pos.y / water_h()};
+        // Spread out the mouths, even when the entire school arrives together.
+        f->x = center + .46 * (fmod(.5 + count * .618034, 1) - .5);
+        f->sink = .68 + .01 * pick(49);
+        f->phase = pick(628) * .01;
+        f->drop = count++ ? pick(26) : 0;
+        f->dir = f->x > f->from.x ? 1 : -1;
+        double distance = hypot(f->x - f->from.x, .45 * (.2 - f->from.y));
+        f->bite = fmin(LAST_BITE, 38 + pick(24) + 88 * distance + f->drop / 2);
+        if (f->bite > end)
+            end = f->bite;
     }
-    return last;
+    return end;
 }
 
 static void feed_swimmers(Swimmer *list, int age) {
+    if (age < 0 || age >= LAST_BITE + RETURN_TIME)
+        return;
     for (int i = 0; i < COUNT; i++) {
         Flake f = flakes[i];
-        if (!f.bite || age < f.drop || age >= f.bite + RETURN_TIME)
+        if (!f.bite || age >= f.bite + RETURN_TIME)
             continue;
-        Swimmer *s = &list[i];
-        Point target = flake_position(f, f.bite);
-        if (s->route.type < TURTLE)
-            target.x -= f.dir * .46 * fish_width(s->route.type, s->id) * s->route.size * (1.15 - .30 * s->depth);
-        else
-            target.y -= 3;
-        double t = age <= f.bite ? ramp(age, f.drop, f.bite) : 1 - ramp(age, f.bite, f.bite + RETURN_TIME);
-        // Give the feeding turn priority over a lingering game or story pose.
-        s->pose.on = 0;
-        s->pitch = .25 * sin(t * tau / 2) * (age < f.bite ? -1 : 1);
-        s->pos.x = mixd(s->pos.x, target.x, t);
-        s->pos.y = mixd(s->pos.y, target.y, t);
-        s->rush_dir = age <= f.bite ? f.dir : -f.dir;
+        Swimmer *fish = &list[i];
+        // Feeding takes priority over a lingering story or game pose.
+        fish->pose.on = 0;
+        Point from = {W * f.from.x, water_h() * f.from.y};
+        Point bite = flake_position(f, f.bite);
+        if (fish->route.type < TURTLE) {
+            double width = fish_width(fish->route.type, fish->id) * fish->route.size *
+                           (1.15 - .30 * fish->depth);
+            bite.x -= f.dir * .46 * width;
+        } else {
+            bite.y -= 3; // Mouth of a front-facing fish.
+        }
+        int returning = age > f.bite;
+        Point home = returning ? fish->pos : from;
+        double t = returning ? 1 - ease((age - f.bite) / (double)RETURN_TIME)
+                             : ease(age / (double)f.bite);
+        fish->pos.x = home.x + t * (bite.x - home.x);
+        fish->pos.y = home.y + t * (bite.y - home.y);
+        // Turn through a narrow profile just after the bite.
+        int back = home.x > bite.x ? 1 : -1;
+        double turn = ease((age - f.bite) / 9.);
+        fish->rush_dir = f.dir + (back - f.dir) * turn;
+        fish->pitch = (returning ? 1 : -1) * (home.y - bite.y) / (16 + fabs(home.x - bite.x)) *
+                      fmin(1, 5 * (1 - t));
     }
 }
 
 static void draw_food(int n) {
-#ifdef LIVE
-    (void)n;
-    int age = meal_age;
-#else
-    int age = n - meal_start;
-#endif
+    int age = food_age(n);
+    if (age < 0 || age >= LAST_BITE + 7)
+        return;
     for (int i = 0; i < COUNT; i++) {
         Flake f = flakes[i];
-        if (age >= f.drop && age < f.bite) {
-            Point pt = flake_position(f, age);
-            box(pt.x, pt.y, 3, 2, 0xed8039);
-            dot(pt.x, pt.y, 0xffdc80);
+        if (!f.bite || age < f.drop || age >= f.bite + 7)
+            continue;
+        Point pos = flake_position(f, age < f.bite ? age : f.bite);
+        int x = lround(pos.x), y = lround(pos.y);
+        if (age < f.bite) {
+            int tilt = sin(age * .15 + f.phase) > 0 ? 1 : -1;
+            oval(x, y, 3, 2, 0x713323);
+            box(x - 2, y - 1, 5, 2, i % 2 ? 0xff9638 : 0xff6947);
+            box(x - 1 + tilt, y - 1, 2, 1, 0xffef96);
+            dot(x - tilt, y + 1, 0xffac44);
+        } else {
+            int r = age - f.bite;
+            dot(x - r, y - r / 2, 0xffcd61);
+            dot(x + r, y - r, 0xffef96);
+            dot(x, y + r, 0xff9638);
         }
     }
 }
