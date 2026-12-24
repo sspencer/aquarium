@@ -4,7 +4,7 @@ static int xedge_l(int ref_x) {
 static int xedge_r(int ref_x) {
     return W < 360 ? (int)lround((double)ref_x * W / REF_W) : W - (REF_W - ref_x);
 }
-static int pier_x(int side) {
+int pier_x(int side) {
     int inset = 18 + vary(4400 + side, W < 360 ? 14 : 32);
     return side ? W - inset : inset;
 }
@@ -130,7 +130,7 @@ static void cottage(int x, int y, int w, int h, int kind) {
     for (int i = -w / 2 + 2; i < w / 2; i += 5)
         box(x + i, y - h + 1, 2, 2, far_off(gum[(i + 40) % 4], .1));
 }
-static void scenery(void) {
+void scenery(void) {
     ensure_canvas();
     glint_count = 0;
     static const double at[] = {0, .16, .45, .75, 1.01};
@@ -268,7 +268,7 @@ static void twinkle(long clock) {
             dot(glints[i].x, glints[i].y, 0x3a4a6a);
     }
 }
-static void snowfall(long clock, double p) {
+void snowfall(long clock, double p) {
     int wh = water_h() + 26, flakes = W * wh / 700;
     for (int i = 0; i < flakes; i++) {
         int size = i % 9 == 0 ? 2 : i % 3 == 0;

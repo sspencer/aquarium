@@ -1,19 +1,19 @@
 // The live tank uses a separate clock for each route. Keep the silhouette,
 // size and palette fixed until the last pixel has cleared the glass.
 // clang-format off
-static const char *butterfly[] = {
+const char *butterfly[] = {
     "        ####", "      ##3443#", "     #3344333#", "    #334413333#",
     "## #33441133333#", "#3##3441133344#3#", " #33441133344#5#3#",
     "#3##4113333444#33#", "## #11333334444##", "    #133333344#",
     "     ##333444#", "       #3443#", "        #33#", "         ##", NULL
 };
-static const char *wrasse[] = {
+const char *wrasse[] = {
     "    ###      ####", "##    #######3333####", "#3# ##333344443333333##",
     " #3#3444443333444443#53#", "  #22222222222222222###2##",
     " #1#1111111111111111111##", "#1# ##444444444444444##",
     "##    ####333########", "          ###", NULL
 };
-static const char *idol[] = {
+const char *idol[] = {
     "###",
     " #4##",
     "  #43##",
@@ -34,7 +34,7 @@ static const char *idol[] = {
     "       #",
     NULL
 };
-static const char *anthias[] = {
+const char *anthias[] = {
     "####",
     " #43##      ######",
     "  #432##  ##333333##",
@@ -49,7 +49,7 @@ static const char *anthias[] = {
     "####",
     NULL
 };
-static const char *trigger[] = {
+const char *trigger[] = {
     "         ###",
     "        #433##",
     "       #343332##",
@@ -88,47 +88,21 @@ static const Color colors[][6] = {
 };
 enum { NUM_FISH_COLORS = (int)(sizeof colors / sizeof *colors) };
 
-enum {
-    SCHOOL = 18,
-    SCHOOL2 = 12,
-    MAX_SIDES = 10,
-    INDIVIDUALS = 72,
-    MAX_CREATURES = 3 + 1 + 1 + MAX_SIDES + SCHOOL + SCHOOL2 + INDIVIDUALS
-};
-
-typedef struct {
-    int species, color, outside, departing, prior_departing, absent;
-    double inner_ratio, prior_inner_ratio, size, target_speed;
-} Visitor;
-static Visitor visitors[INDIVIDUALS];
+Visitor visitors[INDIVIDUALS];
 static const int species_pool[] = {0, 1, 3, 4, 5, 6, 7, 8, 9, 10};
 
-typedef struct {
-    int color, count, outside, departing, prior_departing, absent;
-    double inner_ratio, prior_inner_ratio, y_ref;
-} Shoal;
-static Shoal shoals[2];
+Shoal shoals[2];
 
-typedef struct {
-    int color, kind, state, timer;
-    double climb, lift, x_shift; // Lift is the eased climb.
-    double shove;                // How far neighbors have nudged it off its route.
-} SideState;
-static SideState sides[MAX_SIDES];
+SideState sides[MAX_SIDES];
 
 // Slowly drifting tank liveliness: ebbs between a quiet reef and a bustling one.
 static double crowd_level = 0.72, crowd_target = 0.72;
 static int crowd_timer = 0;
 
-enum { CREATURES_AUTO = 0, CREATURES_DELTA = 1, CREATURES_EXACT = 2 };
-static int creature_mode = CREATURES_AUTO;
-static int creature_arg = 0;
+int creature_mode = CREATURES_AUTO;
+int creature_arg = 0;
 
-typedef struct {
-    int hermit, pair, crab, turtle, sides, school1, school2, solo, total;
-} Population;
-
-static Population plan_population(int w, int h, int mode, int arg) {
+Population plan_population(int w, int h, int mode, int arg) {
     double area = (double)w * h / (REF_W * REF_H);
     int auto_solo = (int)fmax(7, fmin(43, lround(11 * area)));
     int auto_sides = (int)fmax(2, fmin(6, lround(2.4 * area)));
@@ -208,7 +182,7 @@ static Population plan_population(int w, int h, int mode, int arg) {
     return pop;
 }
 
-static Population current_population(void) {
+Population current_population(void) {
     return plan_population(W, H, creature_mode, creature_arg);
 }
 

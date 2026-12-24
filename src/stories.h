@@ -1,18 +1,12 @@
 // The stories. Each is one function run in three passes: CAST steers resident
 // fish, BACK paints open water behind the scenery, FRONT paints the actors.
 // Painting depends only on the frame, so any still can be drawn by itself.
+#ifndef AQUARIUM_SPLIT
 #include "actors.h"
-enum { CAST, BACK, FRONT };
+#endif
 
-typedef struct {
-    int id, t;
-    unsigned salt;
-} Cue;
-static struct {
-    Cue cue;
-    int on, wait, crew_n, crew[MAX_CREW];
-} show = {.wait = 90};
-static Cue playbill[FRAMES];
+Show show = {.wait = 90};
+Cue playbill[FRAMES];
 
 static const Color party[] = {0xff4a68, 0xffd84a, 0x4fe08a, 0x55c8ff, 0xff9ae0, 0xffffff};
 static int stage_x(void) {
@@ -1101,12 +1095,7 @@ static void waltz(int t, unsigned salt, int pass) {
     audience(t, c.x, c.y + 8, t > 400 ? HEART : 0);
 }
 
-typedef struct {
-    const char *name;
-    int length;
-    void (*play)(int t, unsigned salt, int pass);
-} Story;
-static const Story stories[] = {
+const Story stories[STORIES] = {
     {"picture", 580, living_picture}, {"shark", 650, bigger_fish}, {"juggler", 570, juggler},
     {"feast", 490, feast},            {"hook", 625, hook},         {"diver", 650, visitor_diver},
     {"whale", 720, whale_song},       {"lost", 645, lost_and_found}, {"race", 665, big_race},
@@ -1114,9 +1103,8 @@ static const Story stories[] = {
     {"hoops", 575, hoops},            {"glass", 465, nose_to_glass}, {"lanterns", 655, lantern_night},
     {"waltz", WALTZ, waltz},
 };
-enum { STORIES = sizeof stories / sizeof *stories };
 
-static int find_story(const char *name) {
+int find_story(const char *name) {
     for (int i = 0; name && i < STORIES; i++)
         if (!strcmp(stories[i].name, name))
             return i;
@@ -1168,7 +1156,7 @@ static int next_story(void) {
 #endif
 
 // Advance the director by one frame. hold keeps the next curtain down.
-static void direct(int n, int hold) {
+void direct(int n, int hold) {
     now = n;
     playbill[n] = (Cue){-1, 0, 0};
     if (!show.on && !hold && --show.wait <= 0) {
@@ -1201,15 +1189,15 @@ static void direct(int n, int hold) {
     tick_games(hold, show.on);
     move_puppets(n);
 }
-static void play_story(int n, int pass) {
+void play_story(int n, int pass) {
     Cue c = playbill[n];
     if (c.id >= 0)
         stories[c.id].play(c.t, c.salt, pass);
 }
-static int waltz_time(int n) {
+int waltz_time(int n) {
     Cue c = playbill[n];
     return c.id == STORIES - 1 ? c.t : -1;
 }
-static void backstage(void) {
+void backstage(void) {
     play_story(shot, BACK);
 }

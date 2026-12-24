@@ -1,5 +1,5 @@
 // Column-by-column fish body, shared by residents and guest stars.
-static void fish_body(const char **sprite, int w, int h, const Color *c, int x, int y, int dir,
+void fish_body(const char **sprite, int w, int h, const Color *c, int x, int y, int dir,
                       int width, int height, double lean, double kick, double beat) {
     // Sample the sprite by column to keep the silhouette solid as it turns.
     for (int i = 0; i < width; i++) {
@@ -17,10 +17,7 @@ static void fish_body(const char **sprite, int w, int h, const Color *c, int x, 
 }
 // Where a costume attaches, measured from the sprite itself: headgear on the
 // highest pixel behind the eye, a red nose on the tip of the snout.
-typedef struct {
-    int hat_x, hat_y, nose_x, nose_y;
-} Fitting;
-static Fitting measure(const char **sprite, int w, int h, int width, int height) {
+Fitting measure(const char **sprite, int w, int h, int width, int height) {
     int eye = w * 2 / 3, crown = 0, tip = 0, tip_y = h / 2;
     for (int j = 0; j < h; j++) {
         int length = strlen(sprite[j]);

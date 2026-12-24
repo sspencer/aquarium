@@ -1,4 +1,3 @@
-static void draw_hat(int x, int y, int d, int r, double p);
 // Two shell swaps per loop return both shells to their starting places.
 static void shell(int x, int y, int blue) {
     Color rim = blue ? 0x84fff3 : 0xffdd89, mid = blue ? 0x298eb3 : 0xe56847;
@@ -11,7 +10,7 @@ static void shell(int x, int y, int blue) {
     box(x - 4, y - 3, 2, 1, 0xffffff);
 }
 
-static void hermit(double p) {
+void hermit(double p) {
     int back = p >= tau / 2;
     double t = 2 * p / tau - back;
     int d = back ? -1 : 1, y = H - 14;
@@ -49,7 +48,7 @@ static void hermit(double p) {
 // Courting seahorses. Their tails are braided together, so wherever one goes the
 // other follows. They dance above their fronds, and when the waltz comes up they
 // cross the tank, touch noses, and lead a chain of babies home.
-static void seahorse_body(int x, int y, int d, int pink, double size, double c) {
+void seahorse_body(int x, int y, int d, int pink, double size, double c) {
     Color body = pink ? 0xff7086 : 0xffab31, light = pink ? 0xffc1b3 : 0xffeb87;
     Color shade = pink ? 0xc93f66 : 0xd97a18;
 #define SZ(v) lround((v) * size)
@@ -89,15 +88,11 @@ static void seahorse_tail(double x, double y, double tx, double ty, int pink) {
         }
 }
 
-typedef struct {
-    double x, y, spin, close, babies;
-} Couple;
 static double pair_home_x(void) {
     return W * 3 / 4;
 }
-enum { WALTZ = 880 };
 // clock drives the everyday dance; t is the frame of the waltz, or -1 at rest.
-static Couple couple_at(double clock, double t, unsigned salt) {
+Couple couple_at(double clock, double t, unsigned salt) {
     double hx = pair_home_x(), hy = floor_y(239) - fmin(60, H / 4) - 9;
     double lap = clock / FRAMES - floor(clock / FRAMES);
     double rise = .5 - .5 * cos(tau * ramp(lap, .1, .9));
@@ -119,7 +114,7 @@ static Couple couple_at(double clock, double t, unsigned salt) {
     c.babies = ramp(t, 440, 465) * (1 - ramp(t, 820, 850));
     return c;
 }
-static void seahorse_pair(double clock, double t, unsigned salt) {
+void seahorse_pair(double clock, double t, unsigned salt) {
     Couple c = couple_at(clock, t, salt);
     int cx = lround(c.x), cy = lround(c.y);
     // Babies trail along the couple's own path, each holding the next one's tail.
@@ -164,7 +159,7 @@ static void seahorse_pair(double clock, double t, unsigned salt) {
             heart(cx + lround(14 * sin(k * 2.4 + age * 3)), cy - 28 - lround(26 * age), .9 - .3 * age);
     }
 }
-static void seahorse_home(void) {
+void seahorse_home(void) {
     int cx = pair_home_x(), base = floor_y(239), h = fmin(60, H / 4), sway = lround(4 * flow);
     for (int s = -1; s <= 1; s += 2)
         for (int j = 0; j <= h; j++) {

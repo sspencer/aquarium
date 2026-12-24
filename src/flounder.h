@@ -1,14 +1,6 @@
 // Hidden flounder buried in the seabed: only its raised periscope eyes
 // occasionally pop up from the sand, look around, blink, and disappear again.
-typedef struct {
-    int state;   // 0=hidden, 1=rising, 2=peeking, 3=ducking
-    int timer;
-    int spot;
-    int look_x, look_y, gaze_timer, blink_timer;
-    double lift;
-} Flounder;
-
-static Flounder flounder;
+Flounder flounder;
 
 static void flounder_dot(int x, int y, int floor_clip, Color c) {
     if (y <= floor_clip)
@@ -90,7 +82,7 @@ static void flounder_pick_gaze(void) {
     flounder.gaze_timer = 28 + pick(44);
 }
 
-static void init_flounder(void) {
+void init_flounder(void) {
     flounder.state = 0;
     flounder.timer = 30 * (5 + pick(10));
     flounder.spot = pick(3);
@@ -101,7 +93,7 @@ static void init_flounder(void) {
     flounder.blink_timer = 0;
 }
 
-static void tick_flounder(int panic) {
+void tick_flounder(int panic) {
     const int rise_ticks = 16, duck_ticks = 14;
     if (panic) {
         if (flounder.state != 0) {
@@ -161,7 +153,7 @@ static void tick_flounder(int panic) {
 }
 #endif
 
-static void render_flounder(int n, int x, int y, Color dark, Color mid, Color lit) {
+void render_flounder(int n, int x, int y, Color dark, Color mid, Color lit) {
 #ifdef LIVE
     (void)n;
     draw_flounder_eyes(x, y, flounder.lift, flounder.look_x, flounder.look_y,

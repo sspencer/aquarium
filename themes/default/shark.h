@@ -19,7 +19,7 @@ static void schedule_visit(void) {
             visit.start / 30., (visit.start + visit.duration) / 30.,
             visit.direction > 0 ? "right" : "left");
 }
-static Shark patrol(int n) {
+Shark patrol(int n) {
     double t = (n - visit.start) / (double)visit.duration;
     if (t < 0 || t >= 1)
         return (Shark){-500, 0, 0};

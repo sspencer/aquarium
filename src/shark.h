@@ -1,8 +1,4 @@
 // Shared silhouette shark renderer for deep background water and foreground passes.
-typedef struct {
-    int x, y, d;
-} Shark;
-
 static void shark_pixel(Shark s, int u, int v, Color c, int front) {
     int x = s.x + s.d * u, y = s.y + v;
     if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H &&
@@ -10,7 +6,7 @@ static void shark_pixel(Shark s, int u, int v, Color c, int front) {
         dot(x, y, c);
 }
 
-static void draw_shark_styled(Shark s, double p, int front) {
+void draw_shark_styled(Shark s, double p, int front) {
     if (!s.d)
         return;
     const Color dark = front ? 0x18314f : 0x071831;
@@ -102,6 +98,6 @@ static void draw_shark_styled(Shark s, double p, int front) {
     }
 }
 
-static void draw_shark(Shark s, double p) {
+void draw_shark(Shark s, double p) {
     draw_shark_styled(s, p, 0);
 }

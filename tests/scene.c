@@ -1,6 +1,14 @@
 // Exercise the renderer in memory without writing video or preview files.
 #include <assert.h>
+#ifdef AQUARIUM_SPLIT
+#include "../src/aquarium.h"
+#ifdef CHECK_PARCEL
+enum { DROP_FRAME = 445 * CALM, LAND_FRAME = 550 * CALM };
+double lid_height(double p);
+#endif
+#else
 #include "../src/aquarium.c"
+#endif
 
 static void check_piers(void) {
     for (int side = 0; side < 2; side++) {

@@ -1,9 +1,5 @@
 // Slow company: distant giants, a garden eel colony and pulsing plankton.
-static struct {
-    int kind, dir, timer; // The timer counts down between visits and rests at zero during one.
-    double x, y;
-} giant = {.timer = 1};
-enum { WHALE, MANTA, SHOAL, GIANT_REACH = 190 };
+Giant giant = {.timer = 1};
 static double eels_out = 1;
 
 // Shade the open water only, so arches and pillars pass in front. Overlaps do not darken twice.
@@ -86,7 +82,7 @@ static void far_shoal(int x, int y, int d, double p) {
     }
 }
 
-static void draw_giant(double p) {
+void draw_giant(double p) {
     if (giant.timer)
         return;
     int x = lround(giant.x), y = lround(giant.y + 5 * sin(2 * p));
@@ -98,7 +94,7 @@ static void draw_giant(double p) {
         far_shoal(x, y, giant.dir, p);
 }
 
-static void eels(double p) {
+void eels(double p) {
     if (scene.eels <= 0 || W < 620)
         return;
     int orange = vary(40, 2);
@@ -135,7 +131,7 @@ static void eels(double p) {
 }
 
 // Faint sparks brighten and fade in place instead of streaming past.
-static void plankton(double p) {
+void plankton(double p) {
     static const Color hues[] = {0x143c3c, 0x34205a, 0x18442a, 0x1a3264, 0x4a3418};
     int count = lround(16. * W * H / (REF_W * REF_H));
     for (int i = 0; i < count; i++) {
@@ -153,7 +149,7 @@ static void plankton(double p) {
 }
 
 #ifdef LIVE
-static void tick_quiet(int threat, int first) {
+void tick_quiet(int threat, int first) {
     double goal = threat ? 0 : 1;
     // Duck quickly, then take a while to trust the water again.
     eels_out += (goal < eels_out ? .07 : .008) * (goal - eels_out);

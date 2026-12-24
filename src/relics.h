@@ -164,7 +164,7 @@ static void rock_arch(int x, int y) {
                  j < 4, j < 4 ? 0xe8624a : 0xffb27a);
 }
 
-static void relics(int y) {
+void relics(int y) {
     static void (*const draw[])(int, int) = {amphorae, idol_head, wreck, columns, anchor, rock_arch};
     if (W < 620)
         return;

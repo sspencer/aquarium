@@ -1,7 +1,7 @@
 #include <time.h>
 
 // Interpolate channel gains between local clock hours. Keep night scenes readable.
-static void set_daylight(double hour) {
+void set_daylight(double hour) {
     static const double stops[][4] = {
         {0, .48, .62, .90},  {5, .48, .62, .90},   {7, 1.08, .94, 1.07}, {12, 1, 1.06, 1.04},
         {16, 1, 1.06, 1.04}, {18, 1.18, .89, .72}, {21, .48, .62, .90},  {24, .48, .62, .90}};
@@ -21,7 +21,7 @@ static void set_daylight(double hour) {
             screen[j + c] = table[c][screen[j + c]];
 }
 
-static void local_light(void) {
+void local_light(void) {
     time_t now = time(NULL);
     struct tm *local = localtime(&now);
     if (local)

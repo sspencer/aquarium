@@ -1,15 +1,10 @@
 // One flake per free-swimming fish. Plan the intercept once so that a still
 // and the same frame of a movie have identical bites, even out of order.
-enum { LAST_BITE = 120, RETURN_TIME = 105, DIGEST_TIME = 240 };
-typedef struct {
-    Point from; // Fractions of the water area, so a resize carries the fish along.
-    double x, sink, phase;
-    int drop, bite, dir;
-} Flake;
-static Flake flakes[COUNT];
+Flake flakes[COUNT];
 
 #ifdef LIVE
-static int meal_age = -1, meal_wait, last_bite, digestion;
+int meal_age = -1, digestion;
+static int meal_wait, last_bite;
 
 static double tick_meal(void) {
     if (meal_age >= 0) {
@@ -32,14 +27,14 @@ static int food_age(int n) {
     return meal_age;
 }
 #else
-static int meal_start;
+int meal_start;
 static int food_age(int n) {
     return n - meal_start;
 }
 
 // Keep exactly one loop of travel. Slower route progress during the rush and
 // digestion leaves room for faster cruising without a jump at the loop seam.
-static double cruise_offset(int n) {
+double cruise_offset(int n) {
     int age = food_age(n);
     double rush = fmin(LAST_BITE, fmax(0, age));
     double rest = fmin(DIGEST_TIME, fmax(0, age - LAST_BITE));
@@ -48,13 +43,13 @@ static double cruise_offset(int n) {
 }
 #endif
 
-static Point flake_position(Flake f, int age) {
+Point flake_position(Flake f, int age) {
     double t = age - f.drop;
     double sway = 7 * sin(.067 * t + f.phase) + 4 * sin(.12 * t + 2 * f.phase);
     return (Point){W * f.x + sway, water_y(f.sink * t)};
 }
 
-static int eats_flakes(const Swimmer *fish) {
+int eats_flakes(const Swimmer *fish) {
     if (fish->route.type < TURTLE)
         return 1;
     if (fish->route.type == TURTLE)

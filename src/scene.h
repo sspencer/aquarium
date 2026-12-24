@@ -1,25 +1,21 @@
 #include <time.h>
 
 // One layout per run, shared by stills, movies and live tanks.
-static struct {
-    int flip, mood, flora, arches, gap, shift, kind[2];
-    unsigned seed;
-    double chest, eels, relic[2]; // Fractions of the width. Zero means absent.
-} scene = {.seed = 42, .chest = 327. / REF_W};
+Scene scene = {.seed = 42, .chest = 327. / REF_W};
 
 // Layout choices come from the scene seed alone, so a resize keeps the same tank.
-static unsigned vary(unsigned k, unsigned n) {
+unsigned vary(unsigned k, unsigned n) {
     k = (k ^ scene.seed) * 2654435761u;
     k = (k ^ (k >> 15)) * 2246822519u;
     return (k ^ (k >> 13)) % n;
 }
 
-static int site_x(double site) {
+int site_x(double site) {
     return (int)lround(site * W);
 }
 
 // Keep plants from burying the chest, relics and eel colony.
-static int clearing(int x) {
+int clearing(int x) {
     const double sites[] = {scene.chest, scene.eels, scene.relic[0], scene.relic[1]};
     for (int i = 0; i < 4; i++)
         if (sites[i] > 0 && abs(x - site_x(sites[i])) < 50)
@@ -27,12 +23,12 @@ static int clearing(int x) {
     return 0;
 }
 
-static int tall(unsigned k, int h) {
+int tall(unsigned k, int h) {
     return h * (65 + (int)vary(k + 500, 71)) / 100;
 }
 
 // Deal the open floor sites to a chest, up to two relics and an eel colony.
-static void roll_scene(const double *sites, int n, int chest) {
+void roll_scene(const double *sites, int n, int chest) {
     double deal[8] = {0};
     const char *fixed = getenv("SCENE_SEED");
     scene.seed = fixed ? (unsigned)strtoul(fixed, NULL, 10) : seed;
@@ -71,13 +67,12 @@ static void tint_scene(void) {
 
 // Save just the stone or candy columns between the far and near swimmers.
 // Each theme snapshots the scene immediately before adding these two columns.
-static int pier_x(int side);
-static void mark_piers(void) {
+void mark_piers(void) {
     for (size_t i = 0; i < mask_bytes(); i++)
         front_mask[i] = memcmp(backdrop + 3 * i, screen + 3 * i, 3) != 0;
 }
 
-static void overlay_piers(void) {
+void overlay_piers(void) {
     for (int side = 0; side < 2; side++) {
         int x = pier_x(side);
         int left = x < 22 ? 0 : x - 22, right = x + 22 > W ? W : x + 22;
@@ -88,7 +83,7 @@ static void overlay_piers(void) {
     }
 }
 
-static void finish_scene(void) {
+void finish_scene(void) {
     memcpy(backdrop, screen, frame_bytes());
     for (size_t i = 0; i < mask_bytes(); i++)
         opening[i] = memcmp(deep + 3 * i, screen + 3 * i, 3) == 0;

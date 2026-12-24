@@ -1,5 +1,5 @@
 // Bioluminescent jellyfish with 8 curated palettes (variant 0 is the classic amethyst).
-static void jelly(int x, int y, double p, int variant) {
+void jelly(int x, int y, double p, int variant) {
     static const Color pal[][7] = {
         // glow,     tent_odd, tent_even, bell_out, bell_in,  highlight, rim
         {0x371355, 0xf77dff, 0xa66cfa, 0x9551db, 0xff88ed, 0xffdeff, 0xff9ffd}, // amethyst purple

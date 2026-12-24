@@ -2,7 +2,7 @@
 // scenes can place them anywhere and stills can start on any frame.
 
 // A guest star from this theme's fish. face runs -1..1 through the turn.
-static void guest(int k, int x, int y, double face, double scale, double clock) {
+void guest(int k, int x, int y, double face, double scale, double clock) {
     int dir = face < 0 ? -1 : 1, w = widths[k], h = heights[k];
     int width = fmax(3, lround(w * scale * fmax(.2, fabs(face)))), height = lround(h * scale);
     fish_body(sprites[k], w, h, palettes[k], x, y, dir, width, height, 0, scale * 2, clock * .35);
@@ -13,7 +13,7 @@ static void guest(int k, int x, int y, double face, double scale, double clock) 
 }
 
 // One of the many tiny fish that make up a living picture.
-static void minnow(int x, int y, int d, Color c, int beat) {
+void minnow(int x, int y, int d, Color c, int beat) {
     Color shade = mix(c, 0x0b2450, .4), light = mix(c, 0xffffff, .4);
     int flick = beat / 3 & 1;
     hbox(x, d, -3, y - 3, 7, 7, INK);
@@ -26,7 +26,7 @@ static void minnow(int x, int y, int d, Color c, int beat) {
     hbox(x, d, 1, y - 1, 1, 2, INK);
 }
 
-static void octopus(int x, int y, double c, Color skin, double reach, int blink, int look) {
+void octopus(int x, int y, double c, Color skin, double reach, int blink, int look) {
     Color dark = mix(skin, 0x30104a, .45), light = mix(skin, 0xffffff, .45);
     for (int layer = 1; layer >= 0; layer--)
         for (int k = 0; k < 8; k++) {
@@ -73,7 +73,7 @@ static void octopus(int x, int y, double c, Color skin, double reach, int blink,
 }
 
 // A small crab who runs errands for the bigger scenes. lift raises the claws.
-static void crablet(int x, int y, double c, double lift, Color shell) {
+void crablet(int x, int y, double c, double lift, Color shell) {
     Color dark = mix(shell, INK, .35), light = mix(shell, 0xffffff, .4);
     for (int s = -1; s <= 1; s += 2) {
         for (int j = 0; j < 3; j++) {
@@ -99,7 +99,7 @@ static void crablet(int x, int y, double c, double lift, Color shell) {
 }
 
 // A helmeted diver, or in the holiday tank a scuba Santa with his sack.
-static void diver(int x, int y, int d, double c, double wave) {
+void diver(int x, int y, int d, double c, double wave) {
     Color suit = HOLIDAY ? 0xd8213f : 0x2f4a73, trim = HOLIDAY ? 0xffffff : 0xffc93c;
     Color tank_color = HOLIDAY ? 0x2aa565 : 0xffc93c;
     y += lround(2 * sin(c * .08));
@@ -149,7 +149,7 @@ static void diver(int x, int y, int d, double c, double wave) {
     bubbles_from(x + d * 20, y - 12, (int)c, 5);
 }
 
-static void submarine(int x, int y, int d, double c) {
+void submarine(int x, int y, int d, double c) {
     Color hull = HOLIDAY ? 0xe52b46 : 0xffc52e, deep_hull = HOLIDAY ? 0x9c1236 : 0xd9791e;
     Color belt = HOLIDAY ? 0xffffff : 0xe04a3a;
     // Headlight first, so the bow covers its root.
@@ -200,7 +200,7 @@ static void far_dot(int x, int y, Color c) {
     if ((unsigned)x < (unsigned)W && (unsigned)y < (unsigned)H && *mask_px(opening, x, y))
         dot(x, y, c);
 }
-static void whale(int x, int y, int d, double s, double c) {
+void whale(int x, int y, int d, double s, double c) {
     static const int form[][3] = {{-92, -2, 3}, {-70, -7, 6}, {-40, -17, 15}, {-5, -26, 25},
                                   {30, -28, 30}, {58, -22, 29}, {76, -12, 22}, {86, -2, 9}, {88, 3, 5}};
     Color back = 0x2a6a9c, side = 0x1d4e80, belly = 0x7fb2cc;
@@ -263,8 +263,7 @@ static void whale(int x, int y, int d, double s, double c) {
 }
 
 // Dolphins and penguins bend along the path they are actually swimming.
-typedef Point (*Trail)(double t);
-static void acrobat(Trail trail, double t, double pace, double size, double c) {
+void acrobat(Trail trail, double t, double pace, double size, double c) {
     int length = lround((HOLIDAY ? 25 : 46) * size);
     Color back = HOLIDAY ? 0x27304f : 0x4f8fc4, belly = HOLIDAY ? 0xffffff : 0xdff3ff;
     int hx = 0, hy = 0, hd = 1;

@@ -109,11 +109,11 @@ static const char *ray[] = {
     NULL
 };
 // clang-format on
-static const Color palettes[][6] = {{INK, 0xac1838, 0xf54920, 0xffac25, 0xfff0bb, 0xffffff},
-                                    {INK, 0x962052, 0xf64372, 0xff93a9, 0xffdd77, 0xffffff},
-                                    {INK, 0x08625c, 0x1acd97, 0x83ffcc, 0xf2ffc7, 0xffffff},
-                                    {INK, 0x194365, 0x02999a, 0x68f8fc, 0xffffe9, 0xffffff},
-                                    {INK, 0x933241, 0xf7264c, 0xffda50, 0xfff9db, 0xffffff},
-                                    {INK, 0x45379c, 0x8361eb, 0xe5a1ff, 0xffeffe, 0xffffff}};
-static const char **sprites[] = {fantail, horse, diamond, sail, cube, ray};
-static const int widths[] = {23, 17, 10, 31, 17, 23}, heights[] = {14, 19, 9, 13, 11, 14};
+const Color palettes[6][6] = {{INK, 0xac1838, 0xf54920, 0xffac25, 0xfff0bb, 0xffffff},
+                              {INK, 0x962052, 0xf64372, 0xff93a9, 0xffdd77, 0xffffff},
+                              {INK, 0x08625c, 0x1acd97, 0x83ffcc, 0xf2ffc7, 0xffffff},
+                              {INK, 0x194365, 0x02999a, 0x68f8fc, 0xffffe9, 0xffffff},
+                              {INK, 0x933241, 0xf7264c, 0xffda50, 0xfff9db, 0xffffff},
+                              {INK, 0x45379c, 0x8361eb, 0xe5a1ff, 0xffeffe, 0xffffff}};
+const char **sprites[6] = {fantail, horse, diamond, sail, cube, ray};
+const int widths[6] = {23, 17, 10, 31, 17, 23}, heights[6] = {14, 19, 9, 13, 11, 14};

@@ -1,4 +1,4 @@
-static void kelp(int x, int y, int h, double p, int red) {
+void kelp(int x, int y, int h, double p, int red) {
     for (int k = -2; k <= 2; k++) {
         int length = h - abs(k) * h / 5;
         for (int j = 0; j < length; j++) {
@@ -14,8 +14,8 @@ static void kelp(int x, int y, int h, double p, int red) {
     }
 }
 // Moving shafts of light, sampled along a slanted water column.
-static double overcast;
-static void sunlight(double p) {
+double overcast;
+void sunlight(double p) {
     int span = W + H;
     for (int i = 0; i < span; i++) {
         double u = i + .8 * sin(i * .07 + 3 * p);
@@ -40,7 +40,7 @@ static void sunlight(double p) {
         }
     }
 }
-static void anemone(int x, int y, double p) {
+void anemone(int x, int y, double p) {
     for (int i = -6; i <= 6; i++) {
         int h = 14 + round(4 * sin(i * 3.7 + 5 * p));
         int u = x;

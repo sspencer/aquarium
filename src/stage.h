@@ -1,17 +1,17 @@
 // Shared stagecraft: timing curves, small painted sprites, lettering and the
 // thought bubbles that let a wordless fish tell you what it is thinking.
-static double ease(double t) {
+double ease(double t) {
     t = fmin(1, fmax(0, t));
     return t * t * (3 - 2 * t);
 }
 // Eased 0..1 progress between two frames of a scene.
-static double ramp(double t, double from, double to) {
+double ramp(double t, double from, double to) {
     return ease((t - from) / (to - from));
 }
-static double mixd(double a, double b, double t) {
+double mixd(double a, double b, double t) {
     return a + (b - a) * t;
 }
-static Color mix(Color a, Color b, double t) {
+Color mix(Color a, Color b, double t) {
     t = fmin(1, fmax(0, t));
     Color c = 0;
     for (int s = 0; s <= 16; s += 8)
@@ -19,29 +19,29 @@ static Color mix(Color a, Color b, double t) {
     return c;
 }
 // Repeatable noise. Scenes use it so that any frame can be drawn on its own.
-static unsigned hash(unsigned a, unsigned b) {
+unsigned hash(unsigned a, unsigned b) {
     unsigned h = a * 374761393u + b * 668265263u;
     h = (h ^ (h >> 13)) * 1274126177u;
     return h ^ (h >> 16);
 }
-static double noise(unsigned a, unsigned b) {
+double noise(unsigned a, unsigned b) {
     return (hash(a, b) & 0xffff) / 65536.;
 }
-static void tint(int x, int y, Color c, double amount) {
+void tint(int x, int y, Color c, double amount) {
     if ((unsigned)x >= (unsigned)W || (unsigned)y >= (unsigned)H)
         return;
     unsigned char *p = px(screen, x, y);
     for (int k = 0; k < 3; k++)
         p[k] = lround(mixd(p[k], (c >> (16 - 8 * k)) & 255, amount));
 }
-static void add_light(int x, int y, Color c, double amount) {
+void add_light(int x, int y, Color c, double amount) {
     if ((unsigned)x >= (unsigned)W || (unsigned)y >= (unsigned)H || amount <= 0)
         return;
     unsigned char *p = px(screen, x, y);
     for (int k = 0; k < 3; k++)
         p[k] = fmin(255, p[k] + amount * ((c >> (16 - 8 * k)) & 255));
 }
-static void dim_tank(double amount) {
+void dim_tank(double amount) {
     size_t bytes = frame_bytes();
     int keep = lround(256 * (1 - amount));
     for (size_t i = 0; i < bytes; i += 3) {
@@ -51,7 +51,7 @@ static void dim_tank(double amount) {
     }
 }
 // A thick tapered limb with an ink outline.
-static void limb(double x0, double y0, double x1, double y1, int r, Color c) {
+void limb(double x0, double y0, double x1, double y1, int r, Color c) {
     int n = (int)fmax(fabs(x1 - x0), fabs(y1 - y0)) + 1;
     for (int layer = 1; layer >= 0; layer--)
         for (int i = 0; i <= n; i++)
@@ -59,7 +59,7 @@ static void limb(double x0, double y0, double x1, double y1, int r, Color c) {
                  r + layer, layer ? INK : c);
 }
 // Mirrored box: offsets grow in the facing direction.
-static void hbox(int x, int d, int off, int y, int w, int h, Color c) {
+void hbox(int x, int d, int off, int y, int w, int h, Color c) {
     box(d > 0 ? x + off : x - off - w + 1, y, w, h, c);
 }
 
@@ -84,7 +84,7 @@ static Color paint_color(char c) {
     }
 }
 // Paint a character sprite about its center. Facing left mirrors it.
-static void paint(const char *const *rows, int x, int y, int d, double scale) {
+void paint(const char *const *rows, int x, int y, int d, double scale) {
     int w = 0, h = 0;
     for (; rows[h]; h++)
         w = fmax(w, strlen(rows[h]));
@@ -100,12 +100,8 @@ static void paint(const char *const *rows, int x, int y, int d, double scale) {
     }
 }
 
-enum {
-    NO_ICON, HEART, NOTE, ALERT, HUH, SLEEPY, STAR, SHARK_FIN, TREAT, LAUGH, IDEA, SAD,
-    PRESENT, ICONS
-};
 // clang-format off
-static const char *const icons[ICONS][12] = {
+const char *const icons[ICONS][12] = {
     [NO_ICON] = {NULL},
     [HEART] = {" rr rr ", "rwrrrrr", "rrrrrrr", " rrrrR ", "  rrR  ", "   R   ", NULL},
     [NOTE] = {"   kkkk", "   kkkk", "   k  k", "   k  k", " kkk kk", "kkk kkk", " k   k ", NULL},
@@ -122,11 +118,11 @@ static const char *const icons[ICONS][12] = {
 };
 // clang-format on
 
-static void heart(int x, int y, double scale) {
+void heart(int x, int y, double scale) {
     paint(icons[HEART], x, y, 1, scale);
 }
 // A comic bubble that springs open, lingers and closes.
-static void thought(int x, int y, int icon, int age, int life) {
+void thought(int x, int y, int icon, int age, int life) {
     if (!icon || age < 0 || age >= life)
         return;
     double open = fmin(1, fmin(age / 7., (life - age) / 5.));
@@ -143,7 +139,7 @@ static void thought(int x, int y, int icon, int age, int life) {
 }
 
 // Three-by-five lettering, one octal digit per row.
-static int text_bit(const char *s, int i, int j) {
+int text_bit(const char *s, int i, int j) {
     static const int letters[] = {025755, 065656, 034443, 065556, 074647, 074644, 034553,
                                   055755, 072227, 011152, 055655, 044447, 057755, 057775,
                                   025552, 065644, 025573, 065655, 034216, 072222, 055557,
@@ -158,10 +154,10 @@ static int text_bit(const char *s, int i, int j) {
                : c == '!' ? 022202 : c == '\'' ? 022000 : 0;
     return bits >> (3 * (4 - j) + 2 - column) & 1;
 }
-static int text_width(const char *s, int scale) {
+int text_width(const char *s, int scale) {
     return ((int)strlen(s) * 4 - 1) * scale;
 }
-static void text(const char *s, int x, int y, int scale, Color c) {
+void text(const char *s, int x, int y, int scale, Color c) {
     int w = text_width(s, scale);
     x -= w / 2;
     for (int layer = 0; layer < 2; layer++)
@@ -174,14 +170,14 @@ static void text(const char *s, int x, int y, int scale, Color c) {
                         box(x + i * scale - 1, y + j * scale - 1, scale + 2, scale + 2, INK);
                 }
 }
-static void sparkle(int x, int y, int r, Color c) {
+void sparkle(int x, int y, int r, Color c) {
     box(x - r, y, 2 * r + 1, 1, c);
     box(x, y - r, 1, 2 * r + 1, c);
     if (r > 1)
         oval(x, y, 1, 1, 0xffffff);
 }
 // Confetti, hearts or crumbs thrown from a point, slowed by the water.
-static void burst(int x, int y, double age, int count, double reach, const Color *c, int colors) {
+void burst(int x, int y, double age, int count, double reach, const Color *c, int colors) {
     if (age < 0 || age > 1)
         return;
     for (int i = 0; i < count; i++) {
@@ -191,7 +187,7 @@ static void burst(int x, int y, double age, int count, double reach, const Color
             box(u, v, 1 + (i % 2), 1 + (i % 3 == 0), c[i % colors]);
     }
 }
-static void bubbles_from(int x, int y, int t, int count) {
+void bubbles_from(int x, int y, int t, int count) {
     for (int i = 0; i < count; i++) {
         int age = (t + i * 47 / count) % 47;
         int r = 1 + i % 2;
@@ -202,7 +198,7 @@ static void bubbles_from(int x, int y, int t, int count) {
     }
 }
 // A soft beam falling from above onto the performers.
-static void spotlight(int x, int top, int bottom, int half, Color c, double strength) {
+void spotlight(int x, int top, int bottom, int half, Color c, double strength) {
     for (int y = top; y < bottom; y++) {
         double t = (double)(y - top) / (bottom - top), r = 5 + (half - 5) * t;
         for (int i = -(int)r; i <= (int)r; i++)
@@ -210,11 +206,8 @@ static void spotlight(int x, int top, int bottom, int half, Color c, double stre
     }
 }
 // Dissolve a scene prop: snapshot what is behind it, then let pixels show through.
-static struct {
-    unsigned char rgb[180 * 180 * 3];
-    int x, y, w, h;
-} veil;
-static void veil_begin(int x, int y, int w, int h) {
+Veil veil;
+void veil_begin(int x, int y, int w, int h) {
     veil.x = x < 0 ? 0 : x;
     veil.y = y < 0 ? 0 : y;
     veil.w = fmax(0, fmin(180, fmin(W, x + w) - veil.x));
@@ -222,7 +215,7 @@ static void veil_begin(int x, int y, int w, int h) {
     for (int j = 0; j < veil.h; j++)
         memcpy(veil.rgb + j * veil.w * 3, px(screen, veil.x, veil.y + j), veil.w * 3);
 }
-static void veil_end(double hidden) {
+void veil_end(double hidden) {
     if (hidden <= 0)
         return;
     for (int j = 0; j < veil.h; j++)
@@ -230,7 +223,7 @@ static void veil_end(double hidden) {
             if (noise(i, j + 500) < hidden)
                 memcpy(px(screen, veil.x + i, veil.y + j), veil.rgb + (j * veil.w + i) * 3, 3);
 }
-static void gift(int x, int y, int w, Color paper, Color ribbon) {
+void gift(int x, int y, int w, Color paper, Color ribbon) {
     box(x - w / 2 - 1, y - w, w + 2, w + 1, INK);
     box(x - w / 2, y - w + 2, w, w - 3, paper);
     box(x - w / 2 - 1, y - w + 5, w + 2, 1, INK);
@@ -241,7 +234,7 @@ static void gift(int x, int y, int w, Color paper, Color ribbon) {
     }
 }
 // Water colors in dithered bands, like an old sixteen-bit sky.
-static void gradient(const double *at, const Color *stops, int bands) {
+void gradient(const double *at, const Color *stops, int bands) {
     static const int bayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++) {

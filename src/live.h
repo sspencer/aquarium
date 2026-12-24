@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
 
-static int dismiss(const SDL_Event *event, int saver, Uint64 elapsed) {
+int dismiss(const SDL_Event *event, int saver, Uint64 elapsed) {
     if (event->type == SDL_EVENT_QUIT)
         return 1;
     if (event->type == SDL_EVENT_KEY_DOWN)
@@ -15,7 +15,7 @@ static int dismiss(const SDL_Event *event, int saver, Uint64 elapsed) {
 
 // Pick a logical pixel-art canvas that matches the display's aspect ratio
 // with crisp integer pixel scaling and zero letterboxing or distortion.
-static void canvas_size(int out_w, int out_h, int *cw, int *ch) {
+void canvas_size(int out_w, int out_h, int *cw, int *ch) {
     if (out_w <= 0 || out_h <= 0) {
         *cw = REF_W;
         *ch = REF_H;
@@ -126,7 +126,7 @@ done:
     return status;
 }
 
-static int parse_creatures(const char *s, int *mode, int *arg) {
+int parse_creatures(const char *s, int *mode, int *arg) {
     if (!s || !*s)
         return 0;
     int m = CREATURES_EXACT;
@@ -154,7 +154,7 @@ static void live_usage(const char *prog) {
             prog);
 }
 
-int main(int argc, char **argv) {
+int aquarium_live_main(int argc, char **argv) {
     int saver = 0, test = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--screensaver")) {

@@ -104,7 +104,7 @@ static int sleigh_x(int n) {
     double speed = 1.26 * (W + 370) / 850.0 / CALM;
     return -185 + (int)lround((n - 155 * CALM) * speed);
 }
-static Shark patrol(int n) {
+Shark patrol(int n) {
     double p = tau * n / FRAMES;
     int shark_x = sleigh_x(n) - 135;
     int shark_y =

@@ -1,7 +1,13 @@
 #include <assert.h>
+#ifdef AQUARIUM_SPLIT
+#include <SDL3/SDL.h>
+#include "../src/aquarium.h"
+int dismiss(const SDL_Event *event, int saver, Uint64 elapsed);
+#else
 #define main aquarium_main
 #include "../src/aquarium.c"
 #undef main
+#endif
 
 static void check_canvas_sizes(void) {
     static const int displays[][2] = {

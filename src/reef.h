@@ -1,11 +1,3 @@
-typedef struct {
-    int type, laps;
-    double x, y, rx, ry, phase, size;
-} Route;
-typedef struct {
-    double x, y;
-} Point;
-
 // Phase modulation produces short bursts followed by longer coasts.
 // The second oscillation prevents the return trip retracing the outward one.
 static double heading_phase(Route r, double p) {
@@ -36,12 +28,14 @@ static double encounter(Point a, Point b, double radius) {
 
 // Live events have their own timeline. Exports keep the fixed preview timing.
 #ifdef LIVE
-static int event_frame;
-static double crab_offset, turtle_offset;
+int event_frame;
+double crab_offset;
+static double turtle_offset;
 #else
-static const double crab_offset = 0, turtle_offset = 0;
+double crab_offset = 0;
+static const double turtle_offset = 0;
 #endif
-static int event_time(int n) {
+int event_time(int n) {
 #ifdef LIVE
     (void)n;
     return event_frame;
@@ -49,18 +43,12 @@ static int event_time(int n) {
     return n;
 #endif
 }
-// How a directed fish carries itself this frame, and what is on its mind.
-typedef struct {
-    int on, icon, age, life;
-    double face, vx, vy, grow;
-} Pose;
-static void backstage(void);
+#ifndef AQUARIUM_SPLIT
 #include "theme.h"
 #include "fish_body.h"
+#endif
 #ifdef LIVE
 #include "visitors.h"
-#else
-enum { SCHOOL = 9, INDIVIDUALS = 5 };
 #endif
 // Signed width of a fish on its own route: -1 or 1 in profile, near 0 mid-turn.
 static double natural_face(Route r, double p) {
@@ -260,7 +248,7 @@ static void flipper(int x, int y, int d, double stroke, int far) {
                 dot(u + d, v, 0xbafa94);
         }
 }
-static void turtle(int x, int y, int d, double p) {
+void turtle(int x, int y, int d, double p) {
     // clang-format off
 static const char *shell[] = {
     "             ###########",
@@ -304,16 +292,6 @@ static const char *shell[] = {
 }
 // Larger depth values are farther from the glass. Sort by the same value
 // that drives apparent size and water tint, including hats and fins.
-typedef struct {
-    Route route;
-    Point pos;
-    double depth;
-    int id;
-    double rush_dir, pitch;
-    Pose pose;
-} Swimmer;
-enum { TURTLE = 6, SIDE_LEFT, SIDE_RIGHT };
-
 static void sort_swimmers(Swimmer *list, int count) {
     for (int i = 1; i < count; i++) {
         Swimmer item = list[i];
@@ -326,7 +304,7 @@ static void sort_swimmers(Swimmer *list, int count) {
     }
 }
 
-static void draw_swimmer_item(Swimmer item, double p) {
+void draw_swimmer_item(Swimmer item, double p) {
     Point pos = item.pos;
     sprite_haze = .34 * item.depth;
     switch (item.route.type) {
@@ -352,32 +330,25 @@ static void draw_swimmer_item(Swimmer item, double p) {
 }
 
 // Insert each scenery layer between the swimmers on either side of it.
-static void paint_through(Swimmer *list, int count, int *next, double depth, double p) {
+void paint_through(Swimmer *list, int count, int *next, double depth, double p) {
     while (*next < count && list[*next].depth >= depth)
         draw_swimmer_item(list[(*next)++], p);
     sprite_haze = 0;
 }
 
 #ifdef LIVE
-enum {
-    COUNT = SCHOOL + SCHOOL2 + 1 + MAX_SIDES + INDIVIDUALS,
-    OFFSETS = INDIVIDUALS + 2,
-    LIVE_SIDE_BASE = SCHOOL + SCHOOL2 + 1,
-    LIVE_IND_BASE = SCHOOL + SCHOOL2 + 1 + MAX_SIDES
-};
-static Swimmer paths[FRAMES][COUNT];
-static unsigned char active_slot[COUNT];
+Swimmer paths[FRAMES][COUNT];
+unsigned char active_slot[COUNT];
 
 // Rare foreground apex shark event: scares all fish off-screen, patrols the
 // very top 2D layer in front of trees and plants, then lets the reef return.
-enum { APEX_IDLE, APEX_APPROACH, APEX_SCATTER, APEX_SWIM, APEX_RECOVER };
-static int apex_state = APEX_IDLE;
-static int apex_timer = 0;
-static int apex_dir = 1;
-static int pursuers;
+int apex_state = APEX_IDLE;
+int apex_timer = 0;
+int apex_dir = 1;
+int pursuers;
 static double pursuit_x;
-static double apex_x = -500, apex_y = 120;
-static Shark apex_shark = {-500, 0, 0};
+double apex_x = -500, apex_y = 120;
+Shark apex_shark = {-500, 0, 0};
 static double flee_x[COUNT], flee_y[COUNT], flee_vx[COUNT], flee_vy[COUNT];
 static double flee_range[COUNT];
 static unsigned char fleeing[COUNT];
@@ -391,16 +362,17 @@ static double shark_nose(void) {
 }
 
 // Distance from the entry wall to the tip of the snout, in either direction.
-static double shark_reach(void) {
+double shark_reach(void) {
     return apex_dir > 0 ? shark_nose() : W - shark_nose();
 }
 #else
-enum { COUNT = SCHOOL + 3 + INDIVIDUALS, OFFSETS = INDIVIDUALS + 1 };
-static Swimmer paths[FRAMES][COUNT];
+Swimmer paths[FRAMES][COUNT];
 #endif
 
 #include "cast.h"
+#ifndef AQUARIUM_SPLIT
 #include "stories.h"
+#endif
 #include "feeding.h"
 
 // Each school and soloist has its own phase offset.
@@ -667,11 +639,11 @@ static void separate(Swimmer *school, double *desired) {
 }
 
 #ifdef LIVE
-static long lap_start;
+long lap_start;
 static double prev_x[COUNT], previous[COUNT];
 static unsigned char was_active[COUNT];
 
-static void start_apex_shark(Population pop) {
+void start_apex_shark(Population pop) {
     apex_state = APEX_APPROACH;
     apex_timer = 0;
     apex_dir = pick(2) ? 1 : -1;
@@ -737,7 +709,7 @@ static void park_reef_after_apex(double p, Population pop) {
 
 // Keep momentum across the looping scenery boundary. Slowly change cruising
 // speed so that different fish meet on each pass, without abrupt changes in yaw.
-static void live_paths(int n) {
+void live_paths(int n) {
     static double speed[OFFSETS], target[OFFSETS];
     static int started, pause, last_wh;
     static double crab_rate, turtle_rate;
@@ -1022,7 +994,7 @@ static void live_paths(int n) {
     started = 1;
 }
 #else
-static void plan_paths(void) {
+void plan_paths(void) {
     static double home[FRAMES][COUNT], desired[FRAMES][COUNT];
     double ymin = water_y(29), ymax = water_y(191);
     meal_start = 75 + vary(4500, FRAMES - LAST_BITE - DIGEST_TIME - 120);
@@ -1053,7 +1025,7 @@ static void plan_paths(void) {
             }
     }
 }
-static void smooth_paths(void) {
+void smooth_paths(void) {
     double smoothed[FRAMES];
     for (int i = 0; i < COUNT; i++) {
         for (int n = 0; n < FRAMES; n++) {
@@ -1086,7 +1058,7 @@ static void draw_grounds(int n, double p, int show_crab, int show_pair) {
         crab(n, p);
     draw_flounder(n);
 }
-static void reef(int n, double p) {
+void reef(int n, double p) {
     Swimmer list[COUNT];
     int count = 0;
 #ifdef LIVE

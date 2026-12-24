@@ -1,11 +1,13 @@
 // Shared frame renderer for RGB24 export and SDL playback.
+#include "aquarium.h"
+// Signed current and its integrated displacement over a scenery cycle.
+double flow, drift_x;
+// The frame being painted, and a clock that keeps counting in live mode.
+int shot;
+long tank_clock;
+#ifndef AQUARIUM_SPLIT
 #include "pixels.h"
 #include "shark.h"
-// Signed current and its integrated displacement over a scenery cycle.
-static double flow, drift_x;
-// The frame being painted, and a clock that keeps counting in live mode.
-static int shot;
-static long tank_clock;
 #include "stage.h"
 #include "residents.h"
 #ifdef LIVE
@@ -19,8 +21,9 @@ static long tank_clock;
 #include "plants.h"
 #include "quiet.h"
 #include "reef.h"
+#endif
 
-static void frame(int n) {
+void frame(int n) {
     double p = tau * n / FRAMES;
     flow = sin(p);
     drift_x = -14 * cos(p);
@@ -71,8 +74,12 @@ static void frame(int n) {
     local_light();
 #endif
 }
+#ifndef AQUARIUM_SPLIT
 #ifdef LIVE
 #include "live.h"
+int main(int argc, char **argv) {
+    return aquarium_live_main(argc, argv);
+}
 #elif !defined(SCENE_TEST)
 int main(int argc, char **argv) {
     int start = 0, end = FRAMES;
@@ -102,4 +109,5 @@ int main(int argc, char **argv) {
     free_canvas();
     return err;
 }
+#endif
 #endif

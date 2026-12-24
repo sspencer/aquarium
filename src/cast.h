@@ -1,28 +1,17 @@
 // Direction for the resident fish. A scene or a game claims a fish and gives it
 // a mark to hit; when nobody claims it any longer it swims home to its own route.
 // Live mode holds that route still meanwhile, so no visitor changes species on camera.
-typedef struct {
-    int on, claimed, look, icon, icon_age, icon_life;
-    double x, y, vx, vy, gx, gy, speed, face, weight, grow, home_speed;
-} Puppet;
-static Puppet puppets[COUNT];
-
-#ifdef LIVE
-enum { SOLO_BASE = LIVE_IND_BASE };
-#else
-enum { SOLO_BASE = SCHOOL + 3 };
-#endif
-enum { MAX_CREW = 6 };
+Puppet puppets[COUNT];
 
 // Separate dice keep the directors from disturbing the visitors' own shuffle.
 static unsigned dice_state = 20241;
-static int dice(unsigned limit) {
+int dice(unsigned limit) {
     dice_state = dice_state * 1664525u + 1013904223u;
     return (dice_state >> 8) % limit;
 }
-static int now;
+int now;
 
-static int on_stage(int i) {
+int on_stage(int i) {
 #ifdef LIVE
     if (!active_slot[i])
         return 0;
@@ -30,7 +19,7 @@ static int on_stage(int i) {
     Point a = puppets[i].on ? (Point){puppets[i].x, puppets[i].y} : paths[now][i].pos;
     return a.x > 24 && a.x < W - 24;
 }
-static void summon(int i, double x, double y, double speed) {
+void summon(int i, double x, double y, double speed) {
     Puppet *q = &puppets[i];
     if (!q->on) {
         const Swimmer *s = &paths[now][i];
@@ -50,13 +39,13 @@ static void summon(int i, double x, double y, double speed) {
     q->gy = fmax(water_y(24), fmin(water_y(206), y));
     q->speed = speed;
 }
-static void look_at(int i, double x) {
+void look_at(int i, double x) {
     puppets[i].look = x < puppets[i].x ? -1 : 1;
 }
 // One bubble in the whole tank, then about twenty seconds of quiet.
 enum { HUSH = 600 };
 static int hush;
-static void think(int i, int icon, int life) {
+void think(int i, int icon, int life) {
     if (hush > 0)
         return;
     hush = HUSH;
@@ -65,11 +54,11 @@ static void think(int i, int icon, int life) {
     q->icon_age = 0;
     q->icon_life = life;
 }
-static double range(int i, double x, double y) {
+double range(int i, double x, double y) {
     return hypot(puppets[i].x - x, puppets[i].y - y);
 }
 
-static void move_puppets(int n) {
+void move_puppets(int n) {
     hush -= hush > 0;
     for (int i = 0; i < COUNT; i++) {
         Puppet *q = &puppets[i];
@@ -119,13 +108,7 @@ static void move_puppets(int n) {
 
 // Small unscripted-looking games between whichever fish happen to be nearby.
 enum { TAG, CHAT, CONGA, DANCE, NAP, SNOOP, GAMES };
-typedef struct {
-    int kind, t, length, n, wait;
-    unsigned salt;
-    int who[MAX_CREW];
-    double x, y;
-} Game;
-static Game games[2] = {{.wait = 30}, {.wait = 170}};
+Game games[2] = {{.wait = 30}, {.wait = 170}};
 static const int topics[] = {SHARK_FIN, HUH, SLEEPY, PRESENT, HEART, IDEA, STAR};
 
 static int playing(int i) {
@@ -138,7 +121,7 @@ static int playing(int i) {
 // Gather up to want fish. The first is random, the rest are its neighbors.
 // Stories may recruit anyone in view; games take only the idle, and always
 // leave a third of the tank free to come and go.
-static int casting_call(int *who, int want, int anyone) {
+int casting_call(int *who, int want, int anyone) {
     int pool[INDIVIDUALS], n = 0, visible = 0, busy = 0;
     for (int i = SOLO_BASE; i < SOLO_BASE + INDIVIDUALS; i++) {
         if (!on_stage(i))
@@ -278,7 +261,7 @@ static void play_game(Game *g) {
     }
 }
 
-static void tick_games(int quiet, int busy_stage) {
+void tick_games(int quiet, int busy_stage) {
     for (int k = 0; k < 2; k++) {
         Game *g = &games[k];
         for (int j = 0; g->length && j < g->n; j++)

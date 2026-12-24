@@ -66,11 +66,11 @@ static void shrimp(int x, int y, double p, int variant) {
     dot(x - 10, y - 5, 0xffffff);
 }
 
-static int side_is_fish(int kind) {
+int side_is_fish(int kind) {
     return kind == 0; // Porcupinefish face the glass.
 }
 
-static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
+void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
     if (kind == 2)
         jelly(x, y, (right ? 15 : 17) * p, variant);
     else if (kind == 1)
@@ -122,7 +122,7 @@ static void tube_sponges(int x, int y, double p) {
     }
 }
 
-static void garden(double p) {
+void garden(double p) {
     if (W >= 620)
         thicket(140, W - 130, p, 1);
     eels(p);

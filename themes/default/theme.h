@@ -1,19 +1,19 @@
-enum { HOLIDAY = 0 };
-#define EXPORT_STORY "juggler"
+const int HOLIDAY = 0;
+const char *const EXPORT_STORY = "juggler";
 #include "fish.h"
 #include "tank.h"
 #include "shark.h"
 
 #ifdef LIVE
-static void next_event(void) {
+void next_event(void) {
     schedule_visit();
 }
 #endif
-static void new_scene(void) {
+void new_scene(void) {
     static const double sites[] = {.2, .35, .5, .65, .8};
     roll_scene(sites, 5, 1);
 }
-static void setup(void) {
+void setup(void) {
     new_scene();
     scenery();
     schedule_visit();
@@ -24,7 +24,7 @@ static int edge_l(int ref_x) {
 static int edge_r(int ref_x) {
     return W < 360 ? (int)lround((double)ref_x * W / REF_W) : W - (REF_W - ref_x);
 }
-static void background(int n, double p) {
+void background(int n, double p) {
     city_life(tank_clock, p);
     draw_giant(p);
     draw_shark(patrol(n), p);
@@ -37,7 +37,7 @@ static void background(int n, double p) {
     if (middle_lantern())
         lantern(W / 2, (int)lround(water_y(82)) + hang(2), 15 * p + 1);
 }
-static void foreground(int n, double p) {
+void foreground(int n, double p) {
     coral(edge_l(49), floor_y(256), tall(22, 52), p + .3, scene.flip);
     coral(edge_r(436), floor_y(253), tall(23, 47), p + 2, !scene.flip);
     anemone(edge_l(135), floor_y(244), p);
@@ -65,14 +65,14 @@ static void foreground(int n, double p) {
         }
     }
 }
-static double crab_phase(int n, double p) {
+double crab_phase(int n, double p) {
     (void)n;
     return p + crab_offset;
 }
-static double crab_x(double p) {
+double crab_x(double p) {
     return (205 + 49 * sin(p + .4) + 6 * sin(5 * p)) * W / REF_W;
 }
-static void draw_hat(int x, int y, int d, int r, double p) {
+void draw_hat(int x, int y, int d, int r, double p) {
     (void)x;
     (void)y;
     (void)d;
@@ -80,40 +80,40 @@ static void draw_hat(int x, int y, int d, int r, double p) {
     (void)p;
 }
 // Nobody dresses up down here. The holiday tank fills in these fittings.
-static void dress(int kind, int x, int y, int d, int r, double p) {
+void dress(int kind, int x, int y, int d, int r, double p) {
     (void)kind;
     draw_hat(x, y, d, r, p);
 }
-static void red_nose(int x, int y, double p) {
+void red_nose(int x, int y, double p) {
     draw_hat(x, y, 1, 0, p);
 }
-static void snowfall(long clock, double p) {
+void snowfall(long clock, double p) {
     (void)clock;
     (void)p;
 }
-static int landmark_x(void) {
+int landmark_x(void) {
     return chest_x();
 }
-static int feast_x(void) {
+int feast_x(void) {
     return W / 2;
 }
 #ifdef LIVE
-static void draw_shark_hat(Shark s, double p) {
+void draw_shark_hat(Shark s, double p) {
     (void)s;
     (void)p;
 }
 #endif
-static void claw_pose(int *x, int *y, double p) {
+void claw_pose(int *x, int *y, double p) {
     (void)x;
     (void)y;
     (void)p;
 }
-static void crab_decor(int n, double p) {
+void crab_decor(int n, double p) {
     (void)n;
     (void)p;
 }
 
-static void garden(double p) {
+void garden(double p) {
     if (W >= 620)
         thicket(130, W - 100, p, 0);
     eels(p);
@@ -142,17 +142,17 @@ static void garden(double p) {
     }
 }
 
-static int side_is_fish(int kind) {
+int side_is_fish(int kind) {
     (void)kind;
     return 0;
 }
 
-static void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
+void side_swimmer(int x, int y, double p, int right, int variant, int kind) {
     (void)kind;
     jelly(x, y, (right ? 15 : 17) * p, variant);
 }
 
-static void draw_flounder(int n) {
+void draw_flounder(int n) {
     int slot = flounder.spot % 3;
     int x = slot == 0 ? (int)lround(W * 0.56)
             : slot == 1 ? (int)lround(W * 0.37)

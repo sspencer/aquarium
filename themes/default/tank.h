@@ -13,7 +13,7 @@ static void stone(int x, int y, int w, int h, int lit) {
             dot(u + j / 2, y + j, INK);
     }
 }
-static int pier_x(int side) {
+int pier_x(int side) {
     int inset = (int)lround((50 + vary(4400 + side, 39)) * fmin(1, W / 420.));
     return side ? W - inset : inset;
 }
@@ -272,7 +272,7 @@ static void colossus(int x, int base) {
         box(u, v, 2, 2 + pick(9), i % 2 ? 0x2c7a6c : 0x4bb084);
     }
 }
-static void scenery(void) {
+void scenery(void) {
     ensure_canvas();
     window_count = 0;
     static const double at[] = {0, .14, .42, .74, 1.01};
