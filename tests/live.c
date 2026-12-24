@@ -143,6 +143,7 @@ static void check_scenes(void) {
 // A school gathers from wherever its fish were, then swims as one without piling up.
 static void check_flock(void) {
     int tick = 0;
+    apex_timer = 1 << 20;
     while (tick < 450)
         live_paths(tick++ % FRAMES);
     Game *g = &games[0];
@@ -186,8 +187,13 @@ static void check_attacks(void) {
     // Exercise opposite directions and both outcomes regardless of earlier draws.
     for (int visit = 0; visit < 2; visit++) {
         // Give the reef time to repopulate between attacks.
-        for (int wait = 0; wait < 450 || meal_age >= 0; wait++)
+        for (int wait = 0; wait < 450 || meal_age >= 0 || apex_state != APEX_IDLE; wait++) {
+            if (apex_state == APEX_IDLE)
+                apex_timer = 1 << 20; // No scheduled visit just before this one.
+            else
+                wait = 0;
             live_paths(tick++ % FRAMES);
+        }
         seed = visit ? 13 : 2;
         start_apex_shark(current_population());
         int visible = 0, approach = 0, scatter = 0;
@@ -233,6 +239,107 @@ static void check_attacks(void) {
     // The resize simulation below picks up at frame zero of the next cycle.
     while (tick % FRAMES)
         live_paths(tick++ % FRAMES);
+}
+
+static int diners(void) {
+    int n = 0;
+    for (int i = 0; i < COUNT; i++)
+        n += dining(i);
+    return n;
+}
+
+// The keys feed, school and call the shark, whatever else is going on.
+static void check_keys(void) {
+    static int tick;
+    static Point was[COUNT];
+    int start = tick;
+    #define STEP() (live_paths(tick % FRAMES), tick++)
+    while (tick < start + 600 || meal_age >= 0 || show.on || apex_state != APEX_IDLE)
+        STEP();
+    apex_timer = 1 << 20;
+    tank_key(SDLK_SPACE);
+    STEP();
+    int first = diners();
+    assert(first > 0 && first <= 3 && !feasting());
+    tank_key(SDLK_SPACE);
+    STEP();
+    assert(diners() >= first && diners() <= 6); // In a sparse tank everyone may be busy.
+    // Snacking all day neither stops the tank nor makes anyone jump.
+    int bites = 0;
+    double travel = 0;
+    for (int t = 0; t < 900; t++) {
+        for (int i = 0; i < COUNT; i++)
+            was[i] = paths[(tick + FRAMES - 1) % FRAMES][i].pos;
+        if (t % 20 == 0)
+            tank_key(SDLK_SPACE);
+        STEP();
+        for (int i = 0; i < COUNT; i++) {
+            Point at = paths[(tick - 1) % FRAMES][i].pos;
+            bites += dining(i) && flakes[i].bite == meal_age;
+            if (active_slot[i] && at.x > 8 && at.x < W - 8 && at.y > 0 &&
+                was[i].x > 8 && was[i].x < W - 8 && was[i].y > 0) {
+                assert(hypot(at.x - was[i].x, at.y - was[i].y) < 24);
+                travel += !dining(i) ? fabs(at.x - was[i].x) : 0;
+            }
+        }
+    }
+    assert(bites > 10 && travel > 300);
+    // D mid-snack turns it into a feast, which ends by itself.
+    tank_key(SDLK_D);
+    tank_key(SDLK_SPACE);
+    STEP();
+    assert(feasting() && !show.on);
+    for (int i = 0; i < COUNT; i++)
+        assert(dining(i) || !active_slot[i] || !eats_flakes(&paths[(tick - 1) % FRAMES][i]));
+    tank_key(SDLK_B); // Waits for the feast.
+    STEP();
+    assert(school_called);
+    while (meal_age >= 0)
+        STEP();
+    STEP();
+    assert(!school_called && games[0].kind == FLOCK && games[0].length && games[0].n >= 4);
+    // The shark breaks up the school and interrupts a story.
+    int chases = 0, visits = 24;
+    for (int v = 0; v < visits; v++) {
+        for (int wait = 0; wait < 450 || meal_age >= 0 || (v == 0 && !show.on); wait++) {
+            apex_timer = 1 << 20;
+            STEP();
+        }
+        if (v == 1) { // A background event keeps moving behind it.
+            while (!event_frame)
+                STEP();
+            while (meal_age >= 0)
+                STEP();
+        }
+        frame((tick - 1) % FRAMES);
+        int event = event_frame;
+        tank_key(SDLK_S);
+        assert(!show.on);
+        STEP();
+        assert(apex_state == APEX_APPROACH && !shark_called);
+        assert(!event || event_frame != event);
+        tank_key(SDLK_SPACE);
+        tank_key(SDLK_D);
+        assert(!pinches && !feast_called);
+        chases += pursuers > 0;
+        while (apex_state != APEX_IDLE)
+            STEP();
+    }
+    assert(chases > 0 && chases < visits);
+    // A meal is allowed to finish first.
+    while (!diners()) {
+        tank_key(SDLK_SPACE);
+        STEP();
+    }
+    tank_key(SDLK_S);
+    STEP();
+    assert(apex_state == APEX_IDLE);
+    for (int t = 0; t < LAST_BITE + RETURN_TIME + 2; t++)
+        STEP();
+    assert(apex_state != APEX_IDLE);
+    while (apex_state != APEX_IDLE || tick % FRAMES)
+        STEP();
+    #undef STEP
 }
 
 int main(void) {
@@ -396,6 +503,7 @@ int main(void) {
 
     check_attacks();
     check_flock();
+    check_keys();
 
     // Simulate live resizing across ultrawide, wide-short, and portrait screens,
     // including creature count bumps and subtractions.
@@ -415,6 +523,7 @@ int main(void) {
         scenery();
         seed = saved;
         int wide_changes = 0;
+        apex_timer = 1 << 20; // Count ordinary comings and goings.
         int ind = current_population().solo;
         for (int tick = 0; tick < 9000; tick++) {
             int n = tick % FRAMES;

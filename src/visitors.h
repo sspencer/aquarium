@@ -393,7 +393,7 @@ static void park_sides(void) {
     }
 }
 
-static void tick_sides(int limit, int panic, int feeding) {
+static void tick_sides(int limit, int panic) {
     const int glide = panic ? 45 : 120;
     for (int k = 0; k < MAX_SIDES; k++) {
         SideState *st = &sides[k];
@@ -402,7 +402,7 @@ static void tick_sides(int limit, int panic, int feeding) {
             st->climb = st->lift = 1.0;
             continue;
         }
-        if (feeding && side_is_fish(st->kind))
+        if ((feasting() && side_is_fish(st->kind)) || dining(LIVE_SIDE_BASE + k))
             continue;
         if (st->state == 2 && panic) {
             st->lift = 1.0;

@@ -97,6 +97,21 @@ make live CREATURES=35            # Set an explicit creature count
 make screensaver THEME=christmas  # Try the saver manually
 ```
 
+Keys in the live app (in the screensaver, any key exits):
+
+| Key | What it does |
+| --- | --- |
+| Space | Drops a pinch of three flakes for the nearest fish. Press again for more; holding it down counts once |
+| D | Dinner time: feeds everyone, like a scheduled feeding |
+| S | Calls the big foreground shark. Half the time a small school chases it out, otherwise it scares everyone away |
+| B | Gathers the fish in view into one school for 40 seconds (the boids algorithm) |
+| F or F11 | Toggles fullscreen |
+| Escape | Exits |
+
+S cuts a running story short, but lets the fish finish a meal first. Fish that
+are acting in a story ignore food and the school. Space, D, S and B do
+nothing while the shark is around.
+
 The live app and screensaver adapt their pixel-art canvas and creature
 population to fill the display's resolution and aspect ratio (including
 ultrawide, wide-short, 16:10, and portrait screens) with crisp nearest-neighbor
@@ -124,7 +139,7 @@ Live scenery runs at half the pace of the videos. The current reverses over
 a minute, carrying jellyfish and particles with it. A whale, a manta ray or a
 distant shoal drifts by far behind the tank every few minutes, and a colony of
 garden eels sways in the sand until the big foreground shark sends it into hiding.
-That shark appears about once or twice an hour. Sometimes a small school
+That shark first appears 3–6 minutes in, then every 6–12 minutes. Sometimes a small school
 doubles back to chase it out. Other times the fish stay hidden until the
 shark clears the screen.
 

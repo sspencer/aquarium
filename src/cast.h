@@ -330,6 +330,30 @@ void tick_games(int quiet, int busy_stage) {
         }
     }
 }
+#ifdef LIVE
+static int on_crew(int i) {
+    for (int k = 0; show.on && k < show.crew_n; k++)
+        if (show.crew[k] == i)
+            return 1;
+    return 0;
+}
+// Everyone in view who isn't acting in a story or chasing food forms one big school.
+static void gather_school(void) {
+    Game *g = &games[0];
+    games[0].length = games[1].length = 0;
+    int n = casting_call(g->who, COUNT, 1);
+    g->n = 0;
+    for (int k = 0; k < n; k++)
+        if (!on_crew(g->who[k]) && !dining(g->who[k]))
+            g->who[g->n++] = g->who[k];
+    if (g->n < 2)
+        return;
+    g->kind = FLOCK;
+    g->t = 0;
+    g->length = 1200;
+    g->salt = dice(1 << 20);
+}
+#endif
 // A story outranks a game of tag, but a school swims on past it.
 void end_games(void) {
     for (int k = 0; k < 2; k++)

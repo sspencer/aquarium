@@ -130,6 +130,7 @@ help:
 		'Aquarium targets:' \
 		'  make                      Build the 1080p frame renderer (build/<theme>)' \
 		'  make live                 Build and run fullscreen live app (F/F11 fullscreen, Esc exits)' \
+		'                            Keys: Space pinch of food, D dinner for everyone, S shark, B school' \
 		'  make live-build           Build the SDL3 live binary only (build/<theme>-live)' \
 		'  make screensaver          Build and run in screensaver mode (exit on input/focus loss)' \
 		'  make install-screensaver  Install selected theme as the Omarchy idle screensaver' \

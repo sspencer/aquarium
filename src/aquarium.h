@@ -250,6 +250,8 @@ extern unsigned char active_slot[COUNT];
 extern int event_frame;
 extern long lap_start;
 extern int apex_state, apex_timer, apex_dir, pursuers;
+// Keyboard requests, answered by the next live_paths().
+extern int shark_called, feast_called, school_called, pinches;
 extern double apex_x, apex_y;
 extern Shark apex_shark;
 Population plan_population(int w, int h, int mode, int arg);
@@ -287,7 +289,7 @@ typedef struct {
 typedef struct {
     int kind, t, length, n, wait;
     unsigned salt;
-    int who[MAX_FLOCK];
+    int who[COUNT];
     double x, y;
 } Game;
 extern Puppet puppets[COUNT];
@@ -310,11 +312,13 @@ enum { LAST_BITE = 120, RETURN_TIME = 105, DIGEST_TIME = 240 };
 typedef struct {
     Point from;
     double x, sink, phase;
-    int drop, bite, dir;
+    int start, drop, bite, dir;
 } Flake;
 extern Flake flakes[COUNT];
 #ifdef LIVE
 extern int meal_age, digestion;
+int feasting(void);
+int dining(int i);
 #else
 extern int meal_start;
 double cruise_offset(int n);
@@ -393,6 +397,7 @@ void draw_shark_hat(Shark s, double p);
 #ifdef LIVE
 void canvas_size(int out_w, int out_h, int *cw, int *ch);
 int parse_creatures(const char *s, int *mode, int *arg);
+void tank_key(unsigned key);
 int aquarium_live_main(int argc, char **argv);
 #endif
 

@@ -643,7 +643,9 @@ long lap_start;
 static double prev_x[COUNT], previous[COUNT];
 static unsigned char was_active[COUNT];
 
+int shark_called, feast_called, school_called, pinches;
 void start_apex_shark(Population pop) {
+    shark_called = feast_called = school_called = pinches = 0;
     apex_state = APEX_APPROACH;
     apex_timer = 0;
     apex_dir = pick(2) ? 1 : -1;
@@ -725,7 +727,7 @@ void live_paths(int n) {
         crowd_timer = 30 * (20 + pick(35));
         meal_wait = 30 * (10 + pick(21));
         apex_state = APEX_IDLE;
-        apex_timer = 30 * 60 * (20 + pick(20));
+        apex_timer = 30 * (180 + pick(180));
         apex_shark = (Shark){-500, 0, 0};
         for (int i = 0; i < OFFSETS; i++)
             offsets[i] = tau * pick(10000) / 10000.;
@@ -774,9 +776,9 @@ void live_paths(int n) {
             if (apex_timer > 0)
                 apex_timer--;
             if (apex_timer <= 0 && pop.total > 0 && !show.on && meal_age < 0 &&
-                (pause > 0 || event_frame == 0)) {
+                (pause > 0 || event_frame == 0 || shark_called)) {
                 start_apex_shark(pop);
-                if (pause < 750)
+                if (!event_frame && pause < 750)
                     pause = 750;
             }
         } else if (apex_state != APEX_RECOVER) {
@@ -805,11 +807,11 @@ void live_paths(int n) {
             pursuit_x += apex_dir * 8;
             if (--apex_timer <= 0) {
                 apex_state = APEX_IDLE;
-                apex_timer = 30 * 60 * (30 + pick(30));
+                apex_timer = 30 * (360 + pick(360));
             }
         }
 
-        tick_sides(pop.sides, panicked(), meal_age >= 0);
+        tick_sides(pop.sides, panicked());
         tick_flounder(panicked() || pop.total == 0);
         // When liveliness climbs, nudge one resting fish to swim back in soon.
         if (apex_state == APEX_IDLE && n % 45 == 0 &&
@@ -832,7 +834,8 @@ void live_paths(int n) {
     crab_offset += crab_rate;
     if (!panicked())
         turtle_offset += turtle_rate;
-    if (apex_state != APEX_IDLE) {
+    // A summoned shark may arrive in the middle of an event, which then carries on.
+    if (apex_state != APEX_IDLE && !event_frame) {
         if (pause < 120)
             pause = 120;
     } else if (pause) {
@@ -850,7 +853,7 @@ void live_paths(int n) {
         double laps = i < INDIVIDUALS ? solo_laps(i) : 2.0;
         // Hold the routes while the fish are away so a visitor cannot
         // leave the tank or change species in the middle of a bite.
-        if (panicked() || meal_age >= 0) {
+        if (panicked() || feasting() || (i < INDIVIDUALS && dining(LIVE_IND_BASE + i))) {
             offsets[i] = fmod(offsets[i] - laps * (tau / FRAMES) + tau, tau);
             continue;
         }
@@ -982,18 +985,27 @@ void live_paths(int n) {
         previous[i] = paths[n][i].pos.y = y[i];
         was_active[i] = active_slot[i];
     }
+    if (school_called && !feasting()) {
+        school_called = 0;
+        gather_school();
+    }
     direct(n, meal_age >= 0 || pop.total == 0 || apex_timer <= 0);
     // Only now is everyone where they will be drawn, including fish still
     // on their way home from a story, so nobody jumps when the meal starts.
     if (apex_state == APEX_IDLE && meal_age < 0 && !show.on && !meal_wait &&
         apex_timer > LAST_BITE + RETURN_TIME) {
-        last_bite = drop_food(paths[n]);
-        if (last_bite)
-            meal_age = 0;
-        else
+        if (!serve(paths[n], 1))
             meal_wait = 30;
     }
     feed_swimmers(paths[n], meal_age);
+    // Food from the keyboard starts from where the fish were just drawn.
+    if (apex_state == APEX_IDLE && !shark_called) {
+        if (feast_called)
+            serve(paths[n], 1);
+        for (; pinches > 0; pinches--)
+            serve(paths[n], 0);
+    }
+    feast_called = pinches = 0;
     for (int i = 0; i < COUNT; i++)
         prev_x[i] = paths[n][i].pos.x;
     started = 1;
@@ -1049,7 +1061,7 @@ void smooth_paths(void) {
     show.wait = 40;
     for (int n = 0; n < FRAMES; n++)
         direct(n, 0);
-    drop_food(paths[meal_start]);
+    drop_food(paths[meal_start], 0);
     for (int age = 0; age < LAST_BITE + RETURN_TIME; age++)
         feed_swimmers(paths[meal_start + age], age);
 }

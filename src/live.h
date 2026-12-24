@@ -69,6 +69,61 @@ static int adapt_canvas(SDL_Renderer *renderer, SDL_Texture **texture, int w, in
     return 1;
 }
 
+// A story cut short by the shark dissolves instead of blinking out.
+enum { DISSOLVE = 24 };
+static unsigned char *ghost;
+static size_t ghost_bytes;
+static int ghost_w, fade;
+
+static void cut_story(void) {
+    if (!show.on)
+        return;
+    show.on = 0;
+    show.wait = 150;
+    unsigned char *copy = realloc(ghost, frame_bytes());
+    if (!copy)
+        return;
+    ghost = copy;
+    ghost_bytes = frame_bytes();
+    ghost_w = W;
+    memcpy(ghost, screen, ghost_bytes);
+    fade = DISSOLVE;
+}
+
+static void dissolve(void) {
+    if (fade <= 0)
+        return;
+    fade--;
+    if (ghost_w != W || ghost_bytes != frame_bytes()) {
+        fade = 0;
+        return;
+    }
+    for (size_t i = 0; i < ghost_bytes; i++)
+        screen[i] += (ghost[i] - screen[i]) * fade / DISSOLVE;
+}
+
+// Requests wait their turn in live_paths(). None count while the shark is about.
+void tank_key(unsigned key) {
+    if (apex_state != APEX_IDLE || shark_called || !current_population().total)
+        return;
+    switch (key) {
+    case SDLK_SPACE:
+        pinches++;
+        break;
+    case SDLK_D: // Dinner time.
+        feast_called = 1;
+        break;
+    case SDLK_B:
+        school_called = 1;
+        break;
+    case SDLK_S:
+        shark_called = 1;
+        apex_timer = 0;
+        cut_story();
+        break;
+    }
+}
+
 static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int saver) {
     int out_w = REF_W, out_h = REF_H, cw = REF_W, ch = REF_H;
     SDL_GetCurrentRenderOutputSize(renderer, &out_w, &out_h);
@@ -92,10 +147,14 @@ static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int s
         while (SDL_PollEvent(&event)) {
             if (dismiss(&event, saver, (SDL_GetTicksNS() - start) / SDL_NS_PER_MS))
                 goto done;
-            if (!saver && event.type == SDL_EVENT_KEY_DOWN &&
-                (event.key.key == SDLK_F11 || event.key.key == SDLK_F)) {
+            // Holding a key down counts once.
+            if (saver || event.type != SDL_EVENT_KEY_DOWN || event.key.repeat)
+                continue;
+            if (event.key.key == SDLK_F11 || event.key.key == SDLK_F) {
                 bool fs = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
                 SDL_SetWindowFullscreen(window, !fs);
+            } else {
+                tank_key(event.key.key);
             }
         }
         if (SDL_GetCurrentRenderOutputSize(renderer, &out_w, &out_h) && out_w > 0 && out_h > 0) {
@@ -108,6 +167,7 @@ static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int s
         int n = tick % FRAMES;
         live_paths(n);
         frame(n);
+        dissolve();
         if (!SDL_UpdateTexture(texture, NULL, screen, W * 3) ||
             !SDL_RenderClear(renderer) || !SDL_RenderTexture(renderer, texture, NULL, NULL) ||
             !SDL_RenderPresent(renderer)) {
@@ -122,6 +182,9 @@ static int run_live(SDL_Window *window, SDL_Renderer *renderer, int limit, int s
             start += now - deadline;
     }
 done:
+    free(ghost);
+    ghost = NULL;
+    fade = 0;
     SDL_DestroyTexture(texture);
     return status;
 }

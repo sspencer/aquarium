@@ -4,14 +4,24 @@ Flake flakes[COUNT];
 
 #ifdef LIVE
 int meal_age = -1, digestion;
-static int meal_wait, last_bite;
+static int meal_wait, last_bite, feast_end;
+
+// Everyone eats at a feast. Between pinches only the fish that are after a flake stop cruising.
+int feasting(void) {
+    return meal_age >= 0 && meal_age < feast_end;
+}
+int dining(int i) {
+    return meal_age >= 0 && flakes[i].bite && meal_age < flakes[i].bite + RETURN_TIME;
+}
 
 static double tick_meal(void) {
     if (meal_age >= 0) {
-        if (++meal_age >= last_bite + RETURN_TIME) {
-            meal_age = -1;
-            meal_wait = 30 * (50 + pick(71));
+        if (++meal_age == feast_end)
             digestion = DIGEST_TIME;
+        if (meal_age >= last_bite + RETURN_TIME) {
+            meal_age = -1;
+            last_bite = feast_end = 0;
+            meal_wait = 30 * (50 + pick(71));
         }
     } else if (meal_wait > 0) {
         meal_wait--;
@@ -61,36 +71,83 @@ int eats_flakes(const Swimmer *fish) {
 #endif
 }
 
-static int drop_food(const Swimmer *list) {
-    memset(flakes, 0, sizeof flakes);
+// Drop the count-th flake of a handful for fish i, age frames into the meal.
+// Returns when it will be eaten.
+static int drop_flake(const Swimmer *fish, int i, double center, int count, int age) {
+    Flake *f = &flakes[i];
+    f->from = (Point){fish->pos.x / W, fish->pos.y / water_h()};
+    // Spread out the mouths, even when the entire school arrives together.
+    f->x = center + .46 * (fmod(.5 + count * .618034, 1) - .5);
+    f->sink = .68 + .01 * pick(49);
+    f->phase = pick(628) * .01;
+    int wait = count ? pick(26) : 0;
+    f->dir = f->x > f->from.x ? 1 : -1;
+    double distance = hypot(f->x - f->from.x, .45 * (.2 - f->from.y));
+    f->start = age;
+    f->drop = age + wait;
+    f->bite = age + (int)fmin(LAST_BITE, 38 + pick(24) + 88 * distance + wait / 2);
+    return f->bite;
+}
+
+static int hungry(const Swimmer *fish, int i, int age) {
+#ifdef LIVE
+    // The cast keeps acting, and nobody drops a flake they are already chasing.
+    if (!active_slot[i] || on_crew(i) || (flakes[i].bite && age < flakes[i].bite + 9))
+        return 0;
+#else
+    (void)i;
+    (void)age;
+#endif
+    return eats_flakes(fish);
+}
+
+static int drop_food(const Swimmer *list, int age) {
     double center = .36 + .01 * pick(29);
     int count = 0, end = 0;
-    for (int i = 0; i < COUNT; i++) {
-        const Swimmer *fish = &list[i];
-        if (!eats_flakes(fish))
-            continue;
+    for (int i = 0; i < COUNT; i++)
+        if (hungry(&list[i], i, age))
+            end = fmax(end, drop_flake(&list[i], i, center, count++, age));
+    return end;
+}
+
 #ifdef LIVE
-        if (!active_slot[i])
-            continue;
-#endif
-        Flake *f = &flakes[i];
-        f->from = (Point){fish->pos.x / W, fish->pos.y / water_h()};
-        // Spread out the mouths, even when the entire school arrives together.
-        f->x = center + .46 * (fmod(.5 + count * .618034, 1) - .5);
-        f->sink = .68 + .01 * pick(49);
-        f->phase = pick(628) * .01;
-        f->drop = count++ ? pick(26) : 0;
-        f->dir = f->x > f->from.x ? 1 : -1;
-        double distance = hypot(f->x - f->from.x, .45 * (.2 - f->from.y));
-        f->bite = fmin(LAST_BITE, 38 + pick(24) + 88 * distance + f->drop / 2);
-        if (f->bite > end)
-            end = f->bite;
+// A few flakes for the nearest soloists. The two shoals only eat at feasts,
+// because a shoal shares one route and cannot wait for a single member.
+static int drop_pinch(const Swimmer *list, int age) {
+    double center = .25 + .01 * pick(51);
+    int end = 0;
+    for (int count = 0; count < 3; count++) {
+        int best = -1;
+        for (int i = LIVE_SIDE_BASE; i < COUNT; i++)
+            if (list[i].pos.x > 24 && list[i].pos.x < W - 24 && hungry(&list[i], i, age) &&
+                (best < 0 || fabs(list[i].pos.x - W * center) < fabs(list[best].pos.x - W * center)))
+                best = i;
+        if (best < 0)
+            break;
+        end = fmax(end, drop_flake(&list[best], best, center, count, age));
     }
     return end;
 }
 
+// Scheduled feedings and both feeding keys. Returns 0 if nobody took a flake.
+static int serve(const Swimmer *list, int feast) {
+    int age = meal_age < 0 ? 0 : meal_age;
+    if (meal_age < 0)
+        memset(flakes, 0, sizeof flakes);
+    int end = feast ? drop_food(list, age) : drop_pinch(list, age);
+    if (!end)
+        return 0;
+    meal_age = age;
+    if (end > last_bite)
+        last_bite = end;
+    if (feast)
+        feast_end = end + RETURN_TIME;
+    return 1;
+}
+#endif
+
 static void feed_swimmers(Swimmer *list, int age) {
-    if (age < 0 || age >= LAST_BITE + RETURN_TIME)
+    if (age < 0)
         return;
     for (int i = 0; i < COUNT; i++) {
         Flake f = flakes[i];
@@ -111,7 +168,7 @@ static void feed_swimmers(Swimmer *list, int age) {
         int returning = age > f.bite;
         Point home = returning ? fish->pos : from;
         double t = returning ? 1 - ease((age - f.bite) / (double)RETURN_TIME)
-                             : ease(age / (double)f.bite);
+                             : ease((age - f.start) / (double)(f.bite - f.start));
         fish->pos.x = home.x + t * (bite.x - home.x);
         fish->pos.y = home.y + t * (bite.y - home.y);
         // Turn through a narrow profile just after the bite.
@@ -125,7 +182,7 @@ static void feed_swimmers(Swimmer *list, int age) {
 
 static void draw_food(int n) {
     int age = food_age(n);
-    if (age < 0 || age >= LAST_BITE + 7)
+    if (age < 0)
         return;
     for (int i = 0; i < COUNT; i++) {
         Flake f = flakes[i];
